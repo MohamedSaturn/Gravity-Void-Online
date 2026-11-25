@@ -1,5 +1,5 @@
 9cad1ddce9e5a63143ba340c9520626b
-::res://::1795597621
+::res://::1795598204
 default_bus_layout.tres::AudioBusLayout::4314756147569458595::1771120326::0::1::::<><><>0<>0<><>::
 desktop.ini::TextFile::-1::1771120326::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1793734274::0::1::::<><><>0<>0<><>::
@@ -51,7 +51,7 @@ BackgroundBarEnemy.tres::StyleBoxFlat::760829031962905147::1771120336::0::1::::<
 BossParticle.tres::ParticleProcessMaterial::1234873828044524183::1771120336::0::1::::<><><>0<>0<><>::uid://1p0qplxdgimv::::res://Assets/Res/curve_boss.tres
 curve_boss.tres::GradientTexture1D::1857422904313748557::1771120336::0::1::::<><><>0<>0<><>::
 FillbarEnemy.tres::StyleBoxFlat::3936302856538873742::1771120336::0::1::::<><><>0<>0<><>::
-GameTheme.tres::Theme::5641989404686029134::1795595154::0::1::::<><><>0<>0<><>::uid://x1lh7knp6r37::::res://Assets/Fonts/static/LibreBaskerville-Medium.ttf
+GameTheme.tres::Theme::5641989404686029134::1795598210::0::1::::<><><>0<>0<><>::uid://x1lh7knp6r37::::res://Assets/Fonts/static/LibreBaskerville-Medium.ttf
 mainmenu .gdshader::Shader::1004994695226903678::1781496006::0::1::::<><><>0<>0<><>::
 MainMenuScroll.tres::ShaderMaterial::4940538908049706998::1771120336::0::1::::<><><>0<>0<><>::uid://ok3d64mexrhu::::res://Assets/Res/mainmenu .gdshader
 PowerControleBox.tres::StyleBoxFlat::6506228730713395920::1771120336::0::1::::<><><>0<>0<><>::
@@ -213,9 +213,9 @@ UltimateFragment.gd::GDScript::2175953563744567557::1781505794::0::1::::UltFragm
 UltimateFragment.tscn::PackedScene::3159645851126704148::1781501732::0::1::::<><><>0<>0<><>::uid://6abvwx2wlbi0::::res://Components/PLayer/Items/UltimateFragment.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
 ::res://Components/UI/::1793823049
 ::res://Components/UI/MainMenu/::1793823049
-::res://Components/UI/MainMenu/ControleDialog/::1795596357
-ModesDialog.gd::GDScript::1976144946506437099::1795596357::0::1::::<>Control<><>0<>0<><>::
-ModesDialog.tscn::PackedScene::2156883758241081909::1795596357::0::1::::<><><>0<>0<><>::uid://3fi23ikui3nb::::res://Components/UI/MainMenu/ControleDialog/ModesDialog.gd<>uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://dooxgxony7r75::::res://Assets/Fonts/static/LibreBaskerville-Bold.ttf
+::res://Components/UI/MainMenu/ControleDialog/::1795598203
+MainMenu.tscn::PackedScene::2156883758241081909::1795598210::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://3fi23ikui3nb::::res://Components/UI/MainMenu/ControleDialog/ModesDialog.gd<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://dooxgxony7r75::::res://Assets/Fonts/static/LibreBaskerville-Bold.ttf
+MainMenu.gd::GDScript::1976144946506437099::1795596357::0::1::::<>Control<><>0<>0<><>::
 ::res://Components/UI/MyWorldUI/::1793821611
 DeathDialog.gd::GDScript::1668490770280616507::1781271800::0::1::::DeathDialog<>ColorRect<><>0<>0<><>::
 DeathDialog.tscn::PackedScene::6341980119332773935::1781271800::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://x1h2f5on4y4j::::res://Components/UI/MyWorldUI/DeathDialog.gd

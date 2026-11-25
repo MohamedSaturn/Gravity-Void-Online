@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://5y2tb16m0fur"]
 
-[ext_resource type="Script" uid="uid://3fi23ikui3nb" path="res://Components/UI/MainMenu/ControleDialog/ModesDialog.gd" id="1_bta4t"]
-[ext_resource type="Theme" uid="uid://cmna0g20fqtvi" path="res://Assets/Res/GameTheme.tres" id="1_dousd"]
-[ext_resource type="PackedScene" uid="uid://bmrc5tg2dd2ca" path="res://Assets/fragment-skin.tscn" id="3_aw3wn"]
-[ext_resource type="FontFile" uid="uid://dooxgxony7r75" path="res://Assets/Fonts/static/LibreBaskerville-Bold.ttf" id="4_o8xle"]
+[ext_resource type="Theme" uid="uid://cmna0g20fqtvi" path="res://Assets/Res/GameTheme.tres" id="1_8hayn"]
+[ext_resource type="Script" uid="uid://3fi23ikui3nb" path="res://Components/UI/MainMenu/ControleDialog/MainMenu.gd" id="2_c8e61"]
+[ext_resource type="PackedScene" uid="uid://bmrc5tg2dd2ca" path="res://Assets/fragment-skin.tscn" id="3_32mov"]
+[ext_resource type="FontFile" uid="uid://dooxgxony7r75" path="res://Assets/Fonts/static/LibreBaskerville-Bold.ttf" id="4_6cqhy"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_er0qx"]
 
@@ -104,7 +104,7 @@ _data = {
 }
 
 [sub_resource type="LabelSettings" id="LabelSettings_lnhff"]
-font = ExtResource("4_o8xle")
+font = ExtResource("4_6cqhy")
 font_size = 99
 shadow_size = 0
 
@@ -118,9 +118,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("1_dousd")
+theme = ExtResource("1_8hayn")
 theme_override_styles/panel = SubResource("StyleBoxEmpty_er0qx")
-script = ExtResource("1_bta4t")
+script = ExtResource("2_c8e61")
 
 [node name="PointLight2D" type="PointLight2D" parent="." unique_id=1810590676]
 z_index = -6
@@ -136,7 +136,7 @@ environment = SubResource("Environment_atbmw")
 [node name="Node2D" type="Node2D" parent="." unique_id=1800026193]
 position = Vector2(800, 360)
 
-[node name="Fragment" parent="Node2D" unique_id=600087500 instance=ExtResource("3_aw3wn")]
+[node name="Fragment" parent="Node2D" unique_id=600087500 instance=ExtResource("3_32mov")]
 z_index = 2
 position = Vector2(0, -3)
 rotation = -6.2831855
