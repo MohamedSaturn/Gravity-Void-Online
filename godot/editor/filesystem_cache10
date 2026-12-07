@@ -1,5 +1,5 @@
 9cad1ddce9e5a63143ba340c9520626b
-::res://::1795598204
+::res://::1796670190
 default_bus_layout.tres::AudioBusLayout::4314756147569458595::1771120326::0::1::::<><><>0<>0<><>::
 desktop.ini::TextFile::-1::1771120326::0::1::::<><><>0<>0<><>::
 export_presets.cfg::TextFile::-1::1793734274::0::1::::<><><>0<>0<><>::
@@ -45,7 +45,7 @@ marker.png::CompressedTexture2D::8374705203415824791::1771120336::1781500994::1:
 ult1.png::CompressedTexture2D::6946273940620423509::1771120336::1781500994::1::::<><><>0<>0<>744f947553ee9b4947c54198b588ad55<>res://godot/imported/ult1.png-58a64af6a4784ba42ed300d5c7690b91.ctex::
 ult2.png::CompressedTexture2D::4968224337155279345::1771120336::1781500994::1::::<><><>0<>0<>d1be3b29a243386d778a02f19baec271<>res://godot/imported/ult2.png-76df20db9100da9e6847aaa00181c33c.ctex::
 ult3.png::CompressedTexture2D::7859770695092505265::1771120336::1781500994::1::::<><><>0<>0<>a0b5650bef6b0328b9490de9a0e752c1<>res://godot/imported/ult3.png-f5c03afb965ab5853949aa18bcfa4ae3.ctex::
-::res://Assets/Res/::1795595154
+::res://Assets/Res/::1795598210
 background.tres::StyleBoxFlat::2233448047834153754::1771120336::0::1::::<><><>0<>0<><>::
 BackgroundBarEnemy.tres::StyleBoxFlat::760829031962905147::1771120336::0::1::::<><><>0<>0<><>::
 BossParticle.tres::ParticleProcessMaterial::1234873828044524183::1771120336::0::1::::<><><>0<>0<><>::uid://1p0qplxdgimv::::res://Assets/Res/curve_boss.tres
@@ -213,9 +213,9 @@ UltimateFragment.gd::GDScript::2175953563744567557::1781505794::0::1::::UltFragm
 UltimateFragment.tscn::PackedScene::3159645851126704148::1781501732::0::1::::<><><>0<>0<><>::uid://6abvwx2wlbi0::::res://Components/PLayer/Items/UltimateFragment.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
 ::res://Components/UI/::1793823049
 ::res://Components/UI/MainMenu/::1793823049
-::res://Components/UI/MainMenu/ControleDialog/::1795598203
-MainMenu.tscn::PackedScene::2156883758241081909::1795598210::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://3fi23ikui3nb::::res://Components/UI/MainMenu/ControleDialog/ModesDialog.gd<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://dooxgxony7r75::::res://Assets/Fonts/static/LibreBaskerville-Bold.ttf
+::res://Components/UI/MainMenu/ControleDialog/::1795598210
 MainMenu.gd::GDScript::1976144946506437099::1795596357::0::1::::<>Control<><>0<>0<><>::
+MainMenu.tscn::PackedScene::2156883758241081909::1795598210::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://3fi23ikui3nb::::res://Components/UI/MainMenu/ControleDialog/MainMenu.gd<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://dooxgxony7r75::::res://Assets/Fonts/static/LibreBaskerville-Bold.ttf
 ::res://Components/UI/MyWorldUI/::1793821611
 DeathDialog.gd::GDScript::1668490770280616507::1781271800::0::1::::DeathDialog<>ColorRect<><>0<>0<><>::
 DeathDialog.tscn::PackedScene::6341980119332773935::1781271800::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://x1h2f5on4y4j::::res://Components/UI/MyWorldUI/DeathDialog.gd
