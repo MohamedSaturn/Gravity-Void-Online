@@ -8,6 +8,3 @@ script = ExtResource("1_world")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=892599168]
 environment = ExtResource("2_5vman")
-
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1644817223]
-polygon = PackedVector2Array(218, 101, 43, 301, 316, 370)

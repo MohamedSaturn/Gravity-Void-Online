@@ -135,13 +135,13 @@ func _rect_points(r: Rect2) -> PackedVector2Array:
 
 func _build_arena() -> void:
 	var outside := Polygon2D.new()
-	outside.color = Color("#1C1F40")
+	outside.color = Color("#121630")
 	outside.z_index = -12
 	outside.polygon = _rect_points(arena.grow(FFAConfig.MAP_SIZE))
 	add_child(outside)
 
 	var floor_poly := Polygon2D.new()
-	floor_poly.color = Color("#191C36")
+	floor_poly.color = Color("#161b3b")
 	floor_poly.z_index = -10
 	floor_poly.polygon = _rect_points(arena)
 	add_child(floor_poly)
@@ -175,7 +175,7 @@ func _add_pillar(center: Vector2, size: Vector2) -> void:
 	var pts := PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 	var fill := Polygon2D.new()
 	fill.polygon = pts
-	fill.color = Color("#1C1F40")
+	fill.color = Color("#121630")
 	fill.z_index = -5
 	body.add_child(fill)
 	var outline := Line2D.new()
