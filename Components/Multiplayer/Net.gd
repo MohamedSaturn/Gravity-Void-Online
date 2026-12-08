@@ -9,7 +9,7 @@ signal disconnected_from_host
 signal all_peers_loaded
 
 const DEFAULT_PORT := 7777
-const MAX_PLAYERS := 8
+const MAX_PLAYERS := FFAConfig.MAX_PLAYERS
 const LOBBY_SCENE := "res://Components/Multiplayer/FFALobby.tscn"
 const WORLD_SCENE := "res://Components/Multiplayer/FFAWorld.tscn"
 const MENU_SCENE := "res://Components/UI/MainMenu/MainMenu.tscn"
@@ -22,7 +22,8 @@ const PALETTE: Array[Color] = [
 ## peer_id -> {"name": String, "color": int}
 var players: Dictionary = {}
 var local_name := "Player"
-var settings := {"kill_limit": 10, "time_limit": 300}
+## Host-chosen match options (defaults come from FFAConfig).
+var settings := {"rounds_to_win": FFAConfig.ROUNDS_TO_WIN, "round_time": FFAConfig.ROUND_TIME_LIMIT}
 var in_match := false
 var _loaded: Array[int] = []
 var _server_world_ready := false

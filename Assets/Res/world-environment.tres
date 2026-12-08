@@ -1,0 +1,21 @@
+[gd_resource type="Environment" format=3 uid="uid://l0dgx85u31qa"]
+
+[resource]
+background_mode = 3
+glow_enabled = true
+glow_levels/1 = 2.3
+glow_levels/2 = 5.0
+glow_levels/3 = 11.0
+glow_levels/4 = 0.0
+glow_normalized = true
+glow_intensity = 2.04
+glow_strength = 0.66
+glow_bloom = 0.58
+glow_hdr_threshold = 1.08
+glow_hdr_scale = 1.54
+glow_hdr_luminance_cap = 57.73
+glow_map_strength = 0.51
+fog_enabled = true
+fog_mode = 1
+fog_light_energy = 2.47
+fog_density = 1.0

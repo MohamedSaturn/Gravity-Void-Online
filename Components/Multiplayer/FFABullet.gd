@@ -1,15 +1,16 @@
 extends Area2D
 class_name FFABullet
 ## Bullets are simulated on every peer, but only the server applies damage.
+## Damage / speed / lifetime come from FFAConfig.
 
 signal impacted(pos: Vector2, color: Color)
 
 var owner_id := 0
-var damage := FFAPlayer.BULLET_DAMAGE
-var speed := FFAPlayer.BULLET_SPEED
+var damage := FFAConfig.BULLET_DAMAGE
+var speed := FFAConfig.BULLET_SPEED
 var direction := Vector2.RIGHT
 var color := Color.WHITE
-var life := 1.8
+var life := FFAConfig.BULLET_LIFETIME
 var _dead := false
 
 func _ready() -> void:
@@ -31,7 +32,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body is FFAPlayer:
 		var target := body as FFAPlayer
-		if target.peer_id == owner_id or not target.alive or target.invulnerable:
+		if target.peer_id == owner_id or not target.alive:
 			return
 		if multiplayer.is_server():
 			target.server_take_damage(damage, owner_id)

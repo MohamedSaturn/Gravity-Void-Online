@@ -1,22 +1,10 @@
 extends CharacterBody2D
 class_name FFAPlayer
-## Player used by the Free-For-All mode.
-## - Movement/aim: owned by the player's own peer (replicated by "Sync").
-## - Health/death/respawn: decided by the server, announced through RPCs.
-
-const RADIUS := 24.0
-const MAX_HEALTH := 100
-const MAX_SPEED := 300.0
-const ACCEL := 2500.0
-const FRICTION := 1700.0
-const FIRE_RATE := 0.33
-const BULLET_DAMAGE := 12
-const BULLET_SPEED := 900.0
-const MUZZLE_DISTANCE := 34.0
-const DASH_SPEED := 950.0
-const DASH_TIME := 0.16
-const DASH_COOLDOWN := 1.2
-const RESPAWN_INVULN := 2.0
+## Player used by the Free-For-All mode. All tuning values are in FFAConfig.
+## - Movement/aim/ammo: owned by the player's own peer (position replicated by "Sync").
+## - Health/death/round reset: decided by the server, announced through RPCs.
+## - The server also keeps its own ammo count and refuses shots the client
+##   should not have been able to fire (magazine empty / still reloading).
 
 const SFX_DASH := preload("res://Assets/Sounds/dash.wav")
 const SFX_HURT := preload("res://Assets/Sounds/huh.wav")
@@ -27,9 +15,12 @@ var player_name := ""
 var color := Color.WHITE
 var world: FFAWorld
 
-var health := MAX_HEALTH
+var health := FFAConfig.PLAYER_MAX_HEALTH
 var alive := true
-var invulnerable := false
+
+# Ammo (owner peer's view, used for the HUD and for firing)
+var ammo := FFAConfig.MAGAZINE_SIZE
+var reloading := false
 
 # Replicated by the owner peer
 var net_pos := Vector2.ZERO
@@ -44,8 +35,13 @@ var _shoot_cd := 0.0
 var _dash_cd := 0.0
 var _dash_time := 0.0
 var _dash_dir := Vector2.RIGHT
+var _reload_left := 0.0
 var _last_server_shot := -10.0
 var _ignore_net_until := 0.0
+
+# Server-side ammo bookkeeping
+var _srv_ammo := FFAConfig.MAGAZINE_SIZE
+var _srv_reload_end := 0.0   # 0 = not reloading
 
 @onready var visual: Node2D = $Visual
 @onready var core: Polygon2D = $Visual/Core
@@ -73,6 +69,7 @@ func _ready() -> void:
 	back.color = color
 	name_label.text = player_name
 	name_label.add_theme_color_override("font_color", color.lightened(0.3))
+	(shape.shape as CircleShape2D).radius = FFAConfig.PLAYER_RADIUS
 	if net_pos == Vector2.ZERO:
 		net_pos = position
 	queue_redraw()
@@ -80,16 +77,16 @@ func _ready() -> void:
 func is_local() -> bool:
 	return peer_id == multiplayer.get_unique_id()
 
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
 # ---------------------------------------------------------------- per-frame
 
 func _process(_delta: float) -> void:
 	visual.rotation = aim_angle
-	var a := 1.0
-	if dashing:
-		a = 0.45
-	elif invulnerable:
-		a = 0.4 + 0.4 * absf(sin(Time.get_ticks_msec() / 90.0))
-	visual.modulate.a = a
+	visual.modulate.a = 0.45 if dashing else 1.0
+	if reloading and is_local():
+		queue_redraw()   # animates the reload bar
 
 func _physics_process(delta: float) -> void:
 	if not alive:
@@ -98,8 +95,7 @@ func _physics_process(delta: float) -> void:
 		_local_control(delta)
 		net_pos = position
 	else:
-		var t := Time.get_ticks_msec() / 1000.0
-		if t >= _ignore_net_until:
+		if _now() >= _ignore_net_until:
 			if position.distance_to(net_pos) > 250.0:
 				position = net_pos
 			else:
@@ -107,20 +103,26 @@ func _physics_process(delta: float) -> void:
 
 func _local_control(delta: float) -> void:
 	var can_act := world != null and world.match_active and not world.menu_open
+	var can_move := world != null and not world.menu_open and not world.movement_locked
 	_shoot_cd = maxf(_shoot_cd - delta, 0.0)
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
 
-	var move_input := world.get_move_input() if world != null and not world.menu_open else Vector2.ZERO
+	if reloading:
+		_reload_left -= delta
+		if _reload_left <= 0.0:
+			_finish_reload()
+
+	var move_input := world.get_move_input() if can_move else Vector2.ZERO
 	if _dash_time > 0.0:
 		_dash_time -= delta
-		velocity = _dash_dir * DASH_SPEED
+		velocity = _dash_dir * FFAConfig.DASH_SPEED
 		if _dash_time <= 0.0:
 			dashing = false
 	else:
 		if move_input != Vector2.ZERO:
-			velocity = velocity.move_toward(move_input * MAX_SPEED, ACCEL * delta)
+			velocity = velocity.move_toward(move_input * FFAConfig.MOVE_SPEED, FFAConfig.ACCELERATION * delta)
 		else:
-			velocity = velocity.move_toward(Vector2.ZERO, FRICTION * delta)
+			velocity = velocity.move_toward(Vector2.ZERO, FFAConfig.FRICTION * delta)
 	move_and_slide()
 
 	var want_fire := false
@@ -132,19 +134,61 @@ func _local_control(delta: float) -> void:
 		aim_angle = (get_global_mouse_position() - global_position).angle()
 		want_fire = Input.is_action_pressed("attack")
 
+	# consume touch button presses even when we cannot act, so they don't pile up
+	var reload_pressed := Input.is_action_just_pressed("reload") or world.consume_reload_request()
+	var dash_pressed := Input.is_action_just_pressed("gadget") or world.consume_dash_request()
+
 	if can_act:
-		if want_fire and _shoot_cd <= 0.0:
-			_shoot_cd = FIRE_RATE
+		if reload_pressed:
+			_begin_reload()
+		if want_fire and _shoot_cd <= 0.0 and not reloading and ammo > 0:
+			ammo -= 1
+			_shoot_cd = FFAConfig.FIRE_RATE
 			_fire_local()
-		var dash_pressed := Input.is_action_just_pressed("gadget") or world.consume_dash_request()
+			if ammo <= 0 and FFAConfig.AUTO_RELOAD:
+				_begin_reload()
 		if dash_pressed and _dash_cd <= 0.0 and _dash_time <= 0.0:
 			_dash_dir = move_input if move_input != Vector2.ZERO else Vector2.from_angle(aim_angle)
-			_dash_time = DASH_TIME
-			_dash_cd = DASH_COOLDOWN
+			_dash_time = FFAConfig.DASH_TIME
+			_dash_cd = FFAConfig.DASH_COOLDOWN
 			dashing = true
 
 func get_dash_ratio() -> float:
-	return 1.0 - clampf(_dash_cd / DASH_COOLDOWN, 0.0, 1.0)
+	return 1.0 - clampf(_dash_cd / FFAConfig.DASH_COOLDOWN, 0.0, 1.0)
+
+func get_reload_ratio() -> float:
+	if not reloading:
+		return 1.0
+	return 1.0 - clampf(_reload_left / FFAConfig.RELOAD_TIME, 0.0, 1.0)
+
+# ---------------------------------------------------------------- reload
+
+func _begin_reload() -> void:
+	if reloading or ammo >= FFAConfig.MAGAZINE_SIZE:
+		return
+	reloading = true
+	_reload_left = FFAConfig.RELOAD_TIME
+	if multiplayer.is_server():
+		_server_begin_reload()
+	else:
+		request_reload.rpc_id(1)
+
+func _finish_reload() -> void:
+	reloading = false
+	_reload_left = 0.0
+	ammo = FFAConfig.MAGAZINE_SIZE
+	queue_redraw()
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_reload() -> void:
+	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != peer_id:
+		return
+	_server_begin_reload()
+
+func _server_begin_reload() -> void:
+	if _srv_reload_end > 0.0 or _srv_ammo >= FFAConfig.MAGAZINE_SIZE:
+		return
+	_srv_reload_end = _now() + FFAConfig.RELOAD_TIME
 
 # ---------------------------------------------------------------- shooting
 
@@ -154,7 +198,7 @@ func _fire_local() -> void:
 	else:
 		# Show the shot immediately, the server decides whether it really counts.
 		var dir := Vector2.from_angle(aim_angle)
-		world.spawn_bullet(peer_id, global_position + dir * MUZZLE_DISTANCE, dir)
+		world.spawn_bullet(peer_id, global_position + dir * FFAConfig.MUZZLE_DISTANCE, dir)
 		request_fire.rpc_id(1, aim_angle)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -166,17 +210,28 @@ func request_fire(angle: float) -> void:
 func _server_fire(angle: float) -> void:
 	if not alive or world == null or not world.match_active:
 		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - _last_server_shot < FIRE_RATE * 0.8:
+	var now := _now()
+	if now - _last_server_shot < FFAConfig.FIRE_RATE * 0.8:
 		return
+	# Reload finished? (small tolerance for network lag)
+	if _srv_reload_end > 0.0:
+		if now + FFAConfig.RELOAD_LAG_TOLERANCE < _srv_reload_end:
+			return
+		_srv_reload_end = 0.0
+		_srv_ammo = FFAConfig.MAGAZINE_SIZE
+	if _srv_ammo <= 0:
+		return
+	_srv_ammo -= 1
 	_last_server_shot = now
+	if _srv_ammo <= 0 and FFAConfig.AUTO_RELOAD:
+		_server_begin_reload()
 	var dir := Vector2.from_angle(angle)
-	world.broadcast_bullet.rpc(peer_id, global_position + dir * MUZZLE_DISTANCE, dir)
+	world.broadcast_bullet.rpc(peer_id, global_position + dir * FFAConfig.MUZZLE_DISTANCE, dir)
 
 # ---------------------------------------------------------------- health (server decides)
 
 func server_take_damage(amount: int, attacker: int) -> void:
-	if not multiplayer.is_server() or not alive or invulnerable:
+	if not multiplayer.is_server() or not alive or world == null or not world.match_active:
 		return
 	health = maxi(health - amount, 0)
 	_damaged.rpc(health, amount)
@@ -202,6 +257,7 @@ func die(_killer: int) -> void:
 	alive = false
 	health = 0
 	dashing = false
+	reloading = false
 	_dash_time = 0.0
 	velocity = Vector2.ZERO
 	hide()
@@ -211,22 +267,31 @@ func die(_killer: int) -> void:
 		world.play_sfx(SFX_BOOM, -6.0)
 		world.shake(26.0 if is_local() else 10.0)
 
+## Called by the server at the start of every round (after the first one):
+## full health, full magazine, new spawn point.
 @rpc("authority", "call_local", "reliable")
-func respawn(pos: Vector2) -> void:
+func reset_for_round(pos: Vector2) -> void:
 	position = pos
 	net_pos = pos
 	velocity = Vector2.ZERO
-	_ignore_net_until = Time.get_ticks_msec() / 1000.0 + 0.3
-	health = MAX_HEALTH
+	_ignore_net_until = _now() + 0.3
+	health = FFAConfig.PLAYER_MAX_HEALTH
 	alive = true
-	invulnerable = true
+	dashing = false
+	_dash_time = 0.0
+	_dash_cd = 0.0
 	_shoot_cd = 0.0
+	ammo = FFAConfig.MAGAZINE_SIZE
+	reloading = false
+	_reload_left = 0.0
+	_srv_ammo = FFAConfig.MAGAZINE_SIZE
+	_srv_reload_end = 0.0
+	_last_server_shot = -10.0
 	show()
 	shape.set_deferred("disabled", false)
 	queue_redraw()
-	await get_tree().create_timer(RESPAWN_INVULN).timeout
-	if is_instance_valid(self):
-		invulnerable = false
+	if world != null and world.camera != null:
+		world.camera.snap()
 
 # ---------------------------------------------------------------- drawing
 
@@ -237,6 +302,10 @@ func _draw() -> void:
 	var h := 11.0
 	var rect := Rect2(Vector2(-w / 2.0, -50.0), Vector2(w, h))
 	draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.45))
-	var ratio := clampf(float(health) / MAX_HEALTH, 0.0, 1.0)
+	var ratio := clampf(float(health) / FFAConfig.PLAYER_MAX_HEALTH, 0.0, 1.0)
 	var fill := Color(0.35, 0.8, 0.45).lerp(Color(0.9, 0.35, 0.35), 1.0 - ratio)
 	draw_rect(Rect2(rect.position, Vector2(w * ratio, h)), fill)
+	if reloading and is_local():
+		var rr := Rect2(Vector2(-w / 2.0, 40.0), Vector2(w, 8.0))
+		draw_rect(rr.grow(2.0), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(rr.position, Vector2(w * get_reload_ratio(), rr.size.y)), Color(1.0, 0.8, 0.35))

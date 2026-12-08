@@ -14,7 +14,7 @@ var _lobby_box: VBoxContainer
 var _players_label: RichTextLabel
 var _address_label: Label
 var _host_options: VBoxContainer
-var _kill_spin: SpinBox
+var _rounds_spin: SpinBox
 var _time_spin: SpinBox
 var _start_btn: Button
 var _wait_label: Label
@@ -94,8 +94,9 @@ func _build_ui() -> void:
 	_host_options = VBoxContainer.new()
 	_host_options.add_theme_constant_override("separation", 10)
 	_lobby_box.add_child(_host_options)
-	_kill_spin = _add_spin(_host_options, "Kills to win (0 = off)", 0, 50, int(Net.settings["kill_limit"]))
-	_time_spin = _add_spin(_host_options, "Time limit, minutes (0 = off)", 0, 30, int(Net.settings["time_limit"]) / 60)
+	_rounds_spin = _add_spin(_host_options, "Rounds to win", 1, 15, int(Net.settings["rounds_to_win"]))
+	_time_spin = _add_spin(_host_options, "Round time limit, seconds (0 = off)", 0, 300, int(Net.settings["round_time"]))
+	_time_spin.step = 5
 	_start_btn = _button("Start match")
 	_start_btn.pressed.connect(_on_start_pressed)
 	_host_options.add_child(_start_btn)
@@ -191,11 +192,9 @@ func _on_join_pressed() -> void:
 
 func _on_start_pressed() -> void:
 	Net.settings = {
-		"kill_limit": int(_kill_spin.value),
-		"time_limit": int(_time_spin.value) * 60,
+		"rounds_to_win": int(_rounds_spin.value),
+		"round_time": int(_time_spin.value),
 	}
-	if Net.settings["kill_limit"] == 0 and Net.settings["time_limit"] == 0:
-		Net.settings["kill_limit"] = 10   # a match needs some way to end
 	Net.start_match()
 
 func _on_back_pressed() -> void:
