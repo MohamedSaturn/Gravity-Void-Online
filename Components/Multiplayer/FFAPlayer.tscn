@@ -29,9 +29,9 @@ polygon = PackedVector2Array(-16, -19, -6.18, -23.33, 22.03, 0, -6.18, 23.33, -1
 
 [node name="NameLabel" type="Label" parent="."]
 offset_left = -100.0
-offset_top = -92.0
+offset_top = -100.0
 offset_right = 100.0
-offset_bottom = -52.0
+offset_bottom = -60.0
 theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 vertical_alignment = 1

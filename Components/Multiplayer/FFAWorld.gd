@@ -58,11 +58,6 @@ var _banner: Label
 var _respawn_label: Label
 var _board: RichTextLabel
 var _feed: VBoxContainer
-var _health_bar: ProgressBar
-var _ammo_label: Label
-var _ammo_bar: ProgressBar
-var _dash_bar: ProgressBar
-var _bars_box: VBoxContainer
 var _menu_panel: PanelContainer
 var _results_panel: PanelContainer
 var _results_title: Label
@@ -83,7 +78,7 @@ func _ready() -> void:
 	rounds_to_win = maxi(int(Net.settings.get("rounds_to_win", FFAConfig.ROUNDS_TO_WIN)), 1)
 	round_time = maxi(int(Net.settings.get("round_time", FFAConfig.ROUND_TIME_LIMIT)), 0)
 
-	#_build_environment()
+	_build_environment()
 	_build_camera()
 	_build_arena()
 	_build_networking()
@@ -119,6 +114,7 @@ func _build_environment() -> void:
 	env.glow_bloom = 0.58
 	env.glow_hdr_threshold = 1.08
 	env.glow_hdr_scale = 1.54
+	env.glow_hdr_luminance_cap = 57.73   # same as your MyWorld environment
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
@@ -135,13 +131,13 @@ func _rect_points(r: Rect2) -> PackedVector2Array:
 
 func _build_arena() -> void:
 	var outside := Polygon2D.new()
-	outside.color = Color("#121630")
+	outside.color = Color(0.0703, 0.08626, 0.19)
 	outside.z_index = -12
 	outside.polygon = _rect_points(arena.grow(FFAConfig.MAP_SIZE))
 	add_child(outside)
 
 	var floor_poly := Polygon2D.new()
-	floor_poly.color = Color("#161b3b")
+	floor_poly.color = Color(0.0862745, 0.105882, 0.231373)
 	floor_poly.z_index = -10
 	floor_poly.polygon = _rect_points(arena)
 	add_child(floor_poly)
@@ -175,19 +171,19 @@ func _add_pillar(center: Vector2, size: Vector2) -> void:
 	var pts := PackedVector2Array([Vector2(-h.x, -h.y), Vector2(h.x, -h.y), Vector2(h.x, h.y), Vector2(-h.x, h.y)])
 	var fill := Polygon2D.new()
 	fill.polygon = pts
-	fill.color = Color("#121630")
+	fill.color = Color(0.16, 0.19, 0.38)
 	fill.z_index = -5
 	body.add_child(fill)
 	var outline := Line2D.new()
 	outline.points = pts
 	outline.closed = true
 	outline.width = 5.0
-	outline.default_color = Color(0.135, 0.15, 0.25, 0.0) #outline
+	outline.default_color = FFAConfig.glow(Color(0.42, 0.47, 0.95, 0.8), 1.5)
 	outline.z_index = -4
 	body.add_child(outline)
 
 func _draw() -> void:
-	var grid := Color(1.0, 1.0, 1.0, 0.0)
+	var grid := Color(1, 1, 1, 0.035)
 	var cells := maxi(roundi(arena.size.x / 200.0), 1)
 	var step := arena.size.x / cells
 	for i in cells + 1:
@@ -195,7 +191,7 @@ func _draw() -> void:
 		var y := arena.position.y + step * i
 		draw_line(Vector2(x, arena.position.y), Vector2(x, arena.end.y), grid, 2.0)
 		draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), grid, 2.0)
-	draw_rect(arena, Color(0.135, 0.15, 0.25, 0.0), false, 6.0) #outline
+	draw_rect(arena, FFAConfig.glow(Color(0.45, 0.5, 1.0, 0.85), 1.5), false, 6.0)
 
 func _build_networking() -> void:
 	players_node = Node2D.new()
@@ -621,37 +617,6 @@ func _build_hud() -> void:
 	_feed.offset_left = 14
 	_feed.offset_top = 76
 
-	_bars_box = VBoxContainer.new()
-	_bars_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bars_box.alignment = BoxContainer.ALIGNMENT_END
-	root.add_child(_bars_box)
-	_bars_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_bars_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_bars_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_bars_box.offset_bottom = -18
-	_ammo_label = _make_label(26)
-	_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bars_box.add_child(_ammo_label)
-	_health_bar = ProgressBar.new()
-	_health_bar.custom_minimum_size = Vector2(380, 26)
-	_health_bar.max_value = FFAConfig.PLAYER_MAX_HEALTH
-	_health_bar.show_percentage = false
-	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bars_box.add_child(_health_bar)
-	_ammo_bar = ProgressBar.new()
-	_ammo_bar.custom_minimum_size = Vector2(380, 14)
-	_ammo_bar.max_value = FFAConfig.MAGAZINE_SIZE
-	_ammo_bar.step = 0.01
-	_ammo_bar.show_percentage = false
-	_ammo_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bars_box.add_child(_ammo_bar)
-	_dash_bar = ProgressBar.new()
-	_dash_bar.custom_minimum_size = Vector2(380, 12)
-	_dash_bar.max_value = 1.0
-	_dash_bar.show_percentage = false
-	_dash_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bars_box.add_child(_dash_bar)
-
 	_menu_panel = _make_panel(root)
 	var mv := _menu_panel.get_child(0) as VBoxContainer
 	mv.add_child(_title_label("Paused menu"))
@@ -721,19 +686,6 @@ func _update_hud() -> void:
 		_board.append_text(bb)
 
 	var me := get_local_player()
-	var show_bars := me != null and me.alive and not ended
-	_bars_box.visible = show_bars
-	if show_bars:
-		_health_bar.value = me.health
-		_dash_bar.value = me.get_dash_ratio()
-		if me.reloading:
-			_ammo_bar.value = me.get_reload_ratio() * FFAConfig.MAGAZINE_SIZE
-			_ammo_bar.modulate = Color(1.0, 0.8, 0.4)
-			_ammo_label.text = "RELOADING..."
-		else:
-			_ammo_bar.value = me.ammo
-			_ammo_bar.modulate = Color.WHITE
-			_ammo_label.text = "%d / %d" % [me.ammo, FFAConfig.MAGAZINE_SIZE]
 	var spectating := me != null and not me.alive and not ended and phase in [Phase.FIGHT, Phase.ROUND_END]
 	_respawn_label.visible = spectating
 	if spectating:

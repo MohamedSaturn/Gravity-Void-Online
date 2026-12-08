@@ -84,7 +84,16 @@ const CAMERA_LOOK_AHEAD_MAX := 260.0
 const CAMERA_EDGE_MARGIN := 120.0
 const CAMERA_SHAKE_FADE := 5.0
 
+# ------------------------------------------------------------------ GLOW
+## The WorldEnvironment glow only lights up colors BRIGHTER than 1.0 (threshold is 1.08).
+## Ships, bullets and the map border are multiplied by this so they bloom.
+## 1.0 = no glow, 2.0 = nice glow, 3.0+ = very strong.
+const GLOW_BOOST := 2.0
+
 # ------------------------------------------------------------------ helpers (don't tune)
+static func glow(c: Color, k: float = GLOW_BOOST) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
+
 static func map_rect() -> Rect2:
 	var h := MAP_SIZE / 2.0
 	return Rect2(-h, -h, MAP_SIZE, MAP_SIZE)

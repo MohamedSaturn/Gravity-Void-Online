@@ -65,8 +65,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	player_name = Net.get_player_name(peer_id)
 	color = Net.get_player_color(peer_id)
-	core.color = color.lightened(0.45)
-	back.color = color
+	core.color = FFAConfig.glow(color.lightened(0.45))
+	back.color = FFAConfig.glow(color, 1.3)
 	name_label.text = player_name
 	name_label.add_theme_color_override("font_color", color.lightened(0.3))
 	(shape.shape as CircleShape2D).radius = FFAConfig.PLAYER_RADIUS
@@ -85,8 +85,8 @@ func _now() -> float:
 func _process(_delta: float) -> void:
 	visual.rotation = aim_angle
 	visual.modulate.a = 0.45 if dashing else 1.0
-	if reloading and is_local():
-		queue_redraw()   # animates the reload bar
+	if is_local() and alive:
+		queue_redraw()   # keeps the ammo / reload / dash bars up to date
 
 func _physics_process(delta: float) -> void:
 	if not alive:
@@ -250,7 +250,7 @@ func _damaged(new_health: int, amount: int) -> void:
 			world.shake(14.0)
 	var tw := create_tween()
 	tw.tween_property(core, "color", Color.WHITE, 0.04)
-	tw.tween_property(core, "color", color.lightened(0.45), 0.12)
+	tw.tween_property(core, "color", FFAConfig.glow(color.lightened(0.45)), 0.12)
 
 @rpc("authority", "call_local", "reliable")
 func die(_killer: int) -> void:
@@ -294,18 +294,43 @@ func reset_for_round(pos: Vector2) -> void:
 		world.camera.snap()
 
 # ---------------------------------------------------------------- drawing
+# Bars stacked above the ship:  health (everyone)  >  ammo / reload  >  dash cooldown (you only)
+
+const BAR_W := 90.0
+
+func _draw_bar(rect: Rect2, ratio: float, fill: Color) -> void:
+	draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(ratio, 0.0, 1.0), rect.size.y)), fill)
 
 func _draw() -> void:
 	if not alive:
 		return
-	var w := 90.0
-	var h := 11.0
-	var rect := Rect2(Vector2(-w / 2.0, -50.0), Vector2(w, h))
-	draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.45))
+	var half := BAR_W / 2.0
+
+	# 1) health
 	var ratio := clampf(float(health) / FFAConfig.PLAYER_MAX_HEALTH, 0.0, 1.0)
-	var fill := Color(0.35, 0.8, 0.45).lerp(Color(0.9, 0.35, 0.35), 1.0 - ratio)
-	draw_rect(Rect2(rect.position, Vector2(w * ratio, h)), fill)
-	if reloading and is_local():
-		var rr := Rect2(Vector2(-w / 2.0, 40.0), Vector2(w, 8.0))
-		draw_rect(rr.grow(2.0), Color(0, 0, 0, 0.45))
-		draw_rect(Rect2(rr.position, Vector2(w * get_reload_ratio(), rr.size.y)), Color(1.0, 0.8, 0.35))
+	_draw_bar(Rect2(-half, -58.0, BAR_W, 10.0), ratio,
+		Color(0.35, 0.8, 0.45).lerp(Color(0.9, 0.35, 0.35), 1.0 - ratio))
+
+	if not is_local():
+		return
+
+	# 2) bullets left, or the reload progress while reloading
+	var ammo_rect := Rect2(-half, -45.0, BAR_W, 7.0)
+	if reloading:
+		_draw_bar(ammo_rect, get_reload_ratio(), Color(1.0, 0.8, 0.35))
+	elif FFAConfig.MAGAZINE_SIZE <= 12:
+		var n := FFAConfig.MAGAZINE_SIZE
+		var gap := 3.0
+		var seg_w := (BAR_W - gap * (n - 1)) / n
+		for i in n:
+			var r := Rect2(-half + i * (seg_w + gap), ammo_rect.position.y, seg_w, ammo_rect.size.y)
+			draw_rect(r.grow(1.5), Color(0, 0, 0, 0.45))
+			if i < ammo:
+				draw_rect(r, Color(0.95, 0.95, 0.95))
+	else:
+		_draw_bar(ammo_rect, float(ammo) / FFAConfig.MAGAZINE_SIZE, Color(0.95, 0.95, 0.95))
+
+	# 3) dash: only while it is recharging
+	if _dash_cd > 0.0:
+		_draw_bar(Rect2(-half, -35.0, BAR_W, 5.0), get_dash_ratio(), Color(0.4, 0.8, 1.0))
