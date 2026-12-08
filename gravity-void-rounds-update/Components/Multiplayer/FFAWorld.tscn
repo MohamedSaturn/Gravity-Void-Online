@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://caxh1vyo7mbh8"]
+
+[ext_resource type="Script" uid="uid://cmxsno7nwqncq" path="res://Components/Multiplayer/FFAWorld.gd" id="1_world"]
+
+[node name="FFAWorld" type="Node2D"]
+script = ExtResource("1_world")
