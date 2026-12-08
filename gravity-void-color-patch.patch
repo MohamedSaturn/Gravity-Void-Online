@@ -1,0 +1,1614 @@
+diff --git a/Components/Multiplayer/FFABullet.gd b/Components/Multiplayer/FFABullet.gd
+index f8dbeef..c0be294 100644
+--- a/Components/Multiplayer/FFABullet.gd
++++ b/Components/Multiplayer/FFABullet.gd
+@@ -1,21 +1,38 @@
+ extends Area2D
+ class_name FFABullet
+ ## Bullets are simulated on every peer, but only the server applies damage.
++## Damage / speed / lifetime come from FFAConfig.
++## Visuals follow the original Bullet.tscn: the "bullet_move" animation (swell, then
++## shrink + fade while the trail stretches) and a particle trail. The animation is
++## stretched so it ends exactly when the bullet's lifetime ends.
+ 
+ signal impacted(pos: Vector2, color: Color)
+ 
++const ANIM_NAME := "bullet_move"
++const ANIM_LENGTH := 0.7   # length of "bullet_move" in the scene
++
+ var owner_id := 0
+-var damage := FFAPlayer.BULLET_DAMAGE
+-var speed := FFAPlayer.BULLET_SPEED
++var damage := FFAConfig.BULLET_DAMAGE
++var speed := FFAConfig.BULLET_SPEED
+ var direction := Vector2.RIGHT
+ var color := Color.WHITE
+-var life := 1.8
++var life := FFAConfig.BULLET_LIFETIME
+ var _dead := false
+ 
++@onready var visual: Node2D = $Visual
++@onready var core: Polygon2D = $Visual/NormalSprite/Core
++@onready var trail: Polygon2D = $Visual/NormalSprite/Core/TrailDef
++@onready var particles: CPUParticles2D = $Particles
++@onready var anim: AnimationPlayer = $AnimationPlayer
++
+ func _ready() -> void:
+ 	rotation = direction.angle()
+-	$Core.color = color.lightened(0.5)
+-	$Trail.color = Color(color.r, color.g, color.b, 0.6)
++	z_index = -1
++	core.color = FFAConfig.glow(color.lightened(0.5))
++	trail.color = FFAConfig.glow(Color(color.r, color.g, color.b, 0.84))
++	particles.modulate = FFAConfig.glow(color)
++	anim.speed_scale = ANIM_LENGTH / maxf(life, 0.05)
++	anim.play(ANIM_NAME)
+ 	body_entered.connect(_on_body_entered)
+ 
+ func _physics_process(delta: float) -> void:
+@@ -24,20 +41,27 @@ func _physics_process(delta: float) -> void:
+ 	position += direction * speed * delta
+ 	life -= delta
+ 	if life <= 0.0:
+-		queue_free()
++		_retire()
+ 
+ func _on_body_entered(body: Node2D) -> void:
+ 	if _dead:
+ 		return
+ 	if body is FFAPlayer:
+ 		var target := body as FFAPlayer
+-		if target.peer_id == owner_id or not target.alive or target.invulnerable:
++		if target.peer_id == owner_id or not target.alive:
+ 			return
+ 		if multiplayer.is_server():
+ 			target.server_take_damage(damage, owner_id)
+-	_impact()
++	impacted.emit(global_position, color)
++	_retire()
+ 
+-func _impact() -> void:
++## Stop the bullet but let the last trail particles fade out before freeing it.
++func _retire() -> void:
++	if _dead:
++		return
+ 	_dead = true
+-	impacted.emit(global_position, color)
+-	queue_free()
++	set_deferred("monitoring", false)
++	anim.stop()
++	visual.hide()
++	particles.emitting = false
++	get_tree().create_timer(particles.lifetime).timeout.connect(queue_free)
+diff --git a/Components/Multiplayer/FFABullet.tscn b/Components/Multiplayer/FFABullet.tscn
+index b60f2ca..76824c7 100644
+--- a/Components/Multiplayer/FFABullet.tscn
++++ b/Components/Multiplayer/FFABullet.tscn
+@@ -1,6 +1,72 @@
+ [gd_scene format=3]
+ 
+ [ext_resource type="Script" path="res://Components/Multiplayer/FFABullet.gd" id="1_bullet"]
++[ext_resource type="Texture2D" uid="uid://ci4og3ddlk7uk" path="res://Assets/Sprites/triangle.png" id="2_tri"]
++
++[sub_resource type="Curve" id="Curve_trail"]
++_limits = [-360.0, 360.0, 0.0, 1.0]
++_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
++point_count = 2
++
++[sub_resource type="Gradient" id="Gradient_trail"]
++colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
++
++[sub_resource type="Animation" id="Animation_move"]
++resource_name = "bullet_move"
++length = 0.7
++tracks/0/type = "value"
++tracks/0/imported = false
++tracks/0/enabled = true
++tracks/0/path = NodePath("Visual:modulate")
++tracks/0/interp = 1
++tracks/0/loop_wrap = true
++tracks/0/keys = {
++"times": PackedFloat32Array(0, 0.7),
++"transitions": PackedFloat32Array(7.20999, 1),
++"update": 0,
++"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
++}
++tracks/1/type = "value"
++tracks/1/imported = false
++tracks/1/enabled = true
++tracks/1/path = NodePath("Visual/NormalSprite/Core/TrailDef:scale")
++tracks/1/interp = 1
++tracks/1/loop_wrap = true
++tracks/1/keys = {
++"times": PackedFloat32Array(0, 0.7),
++"transitions": PackedFloat32Array(0.450625, 1),
++"update": 0,
++"values": [Vector2(1, 1), Vector2(4.4, 0.8)]
++}
++tracks/2/type = "value"
++tracks/2/imported = false
++tracks/2/enabled = true
++tracks/2/path = NodePath("Visual/NormalSprite/Core/TrailDef:position")
++tracks/2/interp = 1
++tracks/2/loop_wrap = true
++tracks/2/keys = {
++"times": PackedFloat32Array(0, 0.7),
++"transitions": PackedFloat32Array(0.594603, 1),
++"update": 0,
++"values": [Vector2(20, 0), Vector2(30, 0)]
++}
++tracks/3/type = "value"
++tracks/3/imported = false
++tracks/3/enabled = true
++tracks/3/path = NodePath("Visual:scale")
++tracks/3/interp = 1
++tracks/3/loop_wrap = true
++tracks/3/keys = {
++"times": PackedFloat32Array(0, 0.7),
++"transitions": PackedFloat32Array(4.28708, 1),
++"update": 0,
++"values": [Vector2(1.2, 1.2), Vector2(0.6, 0.35)]
++}
++
++[sub_resource type="AnimationLibrary" id="AnimationLibrary_bullet"]
++_data = {
++&"bullet_move": SubResource("Animation_move")
++}
+ 
+ [sub_resource type="CircleShape2D" id="CircleShape2D_bullet"]
+ radius = 12.0
+@@ -13,8 +79,38 @@ script = ExtResource("1_bullet")
+ [node name="Shape" type="CollisionShape2D" parent="."]
+ shape = SubResource("CircleShape2D_bullet")
+ 
+-[node name="Trail" type="Polygon2D" parent="."]
+-polygon = PackedVector2Array(-4, -8, -30, 0, -4, 8)
++[node name="Particles" type="CPUParticles2D" parent="."]
++rotation = 3.14159
++scale = Vector2(1.3, 1.3)
++amount = 1
++texture = ExtResource("2_tri")
++speed_scale = 2.0
++fixed_fps = 30
++draw_order = 1
++spread = 180.0
++gravity = Vector2(-155.645, 0)
++initial_velocity_min = 90.0
++initial_velocity_max = 140.0
++angular_velocity_min = 30.0
++angular_velocity_max = 120.0
++angle_curve = SubResource("Curve_trail")
++scale_amount_min = 0.08
++scale_amount_max = 0.15
++color_ramp = SubResource("Gradient_trail")
++
++[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
++libraries/ = SubResource("AnimationLibrary_bullet")
++
++[node name="Visual" type="Node2D" parent="."]
++position = Vector2(1, 0)
++
++[node name="NormalSprite" type="Node2D" parent="Visual"]
++scale = Vector2(1.25, 1.25)
++
++[node name="Core" type="Polygon2D" parent="Visual/NormalSprite"]
++position = Vector2(-14, 0)
++polygon = PackedVector2Array(6, -16, 36.375, 0, 6, 16)
+ 
+-[node name="Core" type="Polygon2D" parent="."]
+-polygon = PackedVector2Array(6, -12, 34, 0, 6, 12)
++[node name="TrailDef" type="Polygon2D" parent="Visual/NormalSprite/Core"]
++z_index = -1
++polygon = PackedVector2Array(-4, -8, -18, 0, -4, 8)
+diff --git a/Components/Multiplayer/FFACamera.gd b/Components/Multiplayer/FFACamera.gd
+new file mode 100644
+index 0000000..1d883b3
+--- /dev/null
++++ b/Components/Multiplayer/FFACamera.gd
+@@ -0,0 +1,98 @@
++class_name FFACamera
++extends Camera2D
++## Top-down "Bomb Squad" style camera:
++##  - smoothly follows the local player and leans toward the aim direction
++##  - stays inside the map
++##  - when the local player is eliminated it spectates a living player
++##    (click / tap to switch)
++##  - screen shake
++
++var world: FFAWorld
++var _target: Node2D
++var _spectate_id := -1
++var _snap := true
++var _shake := 0.0
++var _rng := RandomNumberGenerator.new()
++
++func _ready() -> void:
++	_rng.randomize()
++	var z := FFAConfig.CAMERA_ZOOM_MOBILE if OS.has_feature("mobile") else FFAConfig.CAMERA_ZOOM
++	zoom = Vector2(z, z)
++	position_smoothing_enabled = false
++	var rect := FFAConfig.map_rect().grow(FFAConfig.CAMERA_EDGE_MARGIN)
++	limit_left = int(rect.position.x)
++	limit_top = int(rect.position.y)
++	limit_right = int(rect.end.x)
++	limit_bottom = int(rect.end.y)
++
++## Jump to the target next frame instead of gliding (used at round start).
++func snap() -> void:
++	_snap = true
++
++func apply_shake(strength: float = 20.0) -> void:
++	_shake = maxf(_shake, strength)
++
++func _process(delta: float) -> void:
++	_target = _pick_target()
++	if _target != null:
++		var desired := _target.global_position + _look_ahead()
++		if _snap:
++			global_position = desired
++			_snap = false
++		else:
++			global_position = global_position.lerp(desired, 1.0 - exp(-FFAConfig.CAMERA_FOLLOW_SPEED * delta))
++	if _shake > 0.01:
++		_shake = lerpf(_shake, 0.0, FFAConfig.CAMERA_SHAKE_FADE * delta)
++		offset = Vector2(_rng.randf_range(-_shake, _shake), _rng.randf_range(-_shake, _shake))
++	elif offset != Vector2.ZERO:
++		_shake = 0.0
++		offset = Vector2.ZERO
++
++func _unhandled_input(event: InputEvent) -> void:
++	if world == null or world.menu_open or not _is_spectating():
++		return
++	if event.is_action_pressed("attack"):
++		_cycle_spectate()
++
++# ------------------------------------------------------------------ internals
++
++func _is_spectating() -> bool:
++	var me := world.get_local_player() if world != null else null
++	return me == null or not me.alive
++
++func _pick_target() -> Node2D:
++	if world == null:
++		return null
++	var me := world.get_local_player()
++	if me != null and me.alive:
++		_spectate_id = -1
++		return me
++	var alive := world.get_alive_players()
++	if alive.is_empty():
++		return _target if is_instance_valid(_target) else null   # stay where we were
++	var current := world.get_player(_spectate_id)
++	if current != null and current.alive:
++		return current
++	_spectate_id = alive[0].peer_id
++	return alive[0]
++
++func _cycle_spectate() -> void:
++	var alive := world.get_alive_players()
++	if alive.size() < 2:
++		return
++	var idx := 0
++	for i in alive.size():
++		if alive[i].peer_id == _spectate_id:
++			idx = i
++	_spectate_id = alive[(idx + 1) % alive.size()].peer_id
++
++## Offset toward where the local player is aiming (works with mouse and touch).
++func _look_ahead() -> Vector2:
++	if world == null or world.menu_open or _target != world.get_local_player():
++		return Vector2.ZERO
++	if world.touch_mode:
++		if world.aim_joystick != null and world.aim_joystick.is_pressing:
++			return world.aim_joystick.pos_vector.limit_length(1.0) * FFAConfig.CAMERA_LOOK_AHEAD_MAX
++		return Vector2.ZERO
++	var from_center := get_global_mouse_position() - get_screen_center_position()
++	return (from_center * FFAConfig.CAMERA_LOOK_AHEAD_FACTOR).limit_length(FFAConfig.CAMERA_LOOK_AHEAD_MAX)
+diff --git a/Components/Multiplayer/FFAConfig.gd b/Components/Multiplayer/FFAConfig.gd
+new file mode 100644
+index 0000000..55ed3b3
+--- /dev/null
++++ b/Components/Multiplayer/FFAConfig.gd
+@@ -0,0 +1,108 @@
++class_name FFAConfig
++extends RefCounted
++## ============================================================================
++##  FFA BALANCE & TUNING  -  every gameplay number lives in THIS file.
++##  Change a value here and it applies everywhere (player, bullets, world, HUD).
++##  Nothing else in the project needs to be touched to rebalance the game.
++## ============================================================================
++
++# ------------------------------------------------------------------ MATCH / ROUNDS
++## Rounds a player must win to win the whole game (host can override in the lobby).
++const ROUNDS_TO_WIN := 5
++## Seconds of "3, 2, 1" before every round (movement is locked during it).
++const COUNTDOWN := 3
++## Seconds the "ROUND n" intro banner shows before the countdown.
++const ROUND_INTRO_TIME := 1.0
++## Seconds the round result is shown before the next round starts.
++const ROUND_END_DELAY := 3.0
++## Max seconds per round. 0 = no limit. If time runs out the round is a draw
++## (nobody scores). Host can override in the lobby.
++const ROUND_TIME_LIMIT := 0
++## Max players in a lobby.
++const MAX_PLAYERS := 8
++
++# ------------------------------------------------------------------ PLAYER
++const PLAYER_MAX_HEALTH := 100
++const PLAYER_RADIUS := 24.0
++const MOVE_SPEED := 300.0
++const ACCELERATION := 2500.0
++const FRICTION := 1700.0
++
++# ------------------------------------------------------------------ DASH
++const DASH_SPEED := 950.0
++const DASH_TIME := 0.16
++const DASH_COOLDOWN := 1.2
++
++# ------------------------------------------------------------------ WEAPON
++const BULLET_DAMAGE := 12
++const BULLET_SPEED := 900.0
++## Seconds a bullet lives (range = speed * lifetime).
++const BULLET_LIFETIME := 1.8
++## Seconds between two shots.
++const FIRE_RATE := 0.33
++## Distance from the player centre where bullets appear.
++const MUZZLE_DISTANCE := 34.0
++
++# ------------------------------------------------------------------ RELOAD
++## Bullets per magazine.
++const MAGAZINE_SIZE := 6
++## Seconds a reload takes.
++const RELOAD_TIME := 1.5
++## Reload by itself when the magazine hits 0.
++const AUTO_RELOAD := true
++## Extra seconds the server forgives for network lag when checking reloads.
++const RELOAD_LAG_TOLERANCE := 0.15
++
++# ------------------------------------------------------------------ MAP (always square)
++## Side length of the square arena, in world units.
++const MAP_SIZE := 2400.0
++## How far from the map edge the spawn points sit.
++const SPAWN_INSET := 300.0
++## Thickness of the invisible walls around the map.
++const WALL_THICKNESS := 300.0
++## Cover blocks: [centre, size]. Keep the list symmetrical for fair play.
++const PILLARS: Array = [
++	[Vector2(0, 0), Vector2(220, 220)],
++	[Vector2(-560, -560), Vector2(170, 170)], [Vector2(560, -560), Vector2(170, 170)],
++	[Vector2(-560, 560), Vector2(170, 170)], [Vector2(560, 560), Vector2(170, 170)],
++	[Vector2(-900, -400), Vector2(130, 130)], [Vector2(-900, 400), Vector2(130, 130)],
++	[Vector2(900, -400), Vector2(130, 130)], [Vector2(900, 400), Vector2(130, 130)],
++	[Vector2(-400, -900), Vector2(130, 130)], [Vector2(400, -900), Vector2(130, 130)],
++	[Vector2(-400, 900), Vector2(130, 130)], [Vector2(400, 900), Vector2(130, 130)],
++]
++
++# ------------------------------------------------------------------ CAMERA
++## Bigger = closer. 1.0 shows 1600x720 world units on the default window.
++const CAMERA_ZOOM := 0.8
++const CAMERA_ZOOM_MOBILE := 0.8
++## How fast the camera catches up to the player (higher = snappier).
++const CAMERA_FOLLOW_SPEED := 9.0
++## Camera leans toward where you aim: fraction of the aim distance, and its cap (world units).
++const CAMERA_LOOK_AHEAD_FACTOR := 0.25
++const CAMERA_LOOK_AHEAD_MAX := 260.0
++## Extra space the camera may show past the map edge.
++const CAMERA_EDGE_MARGIN := 120.0
++const CAMERA_SHAKE_FADE := 5.0
++
++# ------------------------------------------------------------------ GLOW
++## The WorldEnvironment glow only lights up colors BRIGHTER than 1.0 (threshold is 1.08).
++## Ships, bullets and the map border are multiplied by this so they bloom.
++## 1.0 = exact player colors, no extra glow (default).
++## Above ~1.2 colors start to wash out toward white, because every channel is pushed past 1.0.
++const GLOW_BOOST := 1.0
++
++# ------------------------------------------------------------------ helpers (don't tune)
++static func glow(c: Color, k: float = GLOW_BOOST) -> Color:
++	return Color(c.r * k, c.g * k, c.b * k, c.a)
++
++static func map_rect() -> Rect2:
++	var h := MAP_SIZE / 2.0
++	return Rect2(-h, -h, MAP_SIZE, MAP_SIZE)
++
++## Spawn points ordered so the first ones are far apart (2 players start in opposite corners).
++static func spawn_points() -> Array[Vector2]:
++	var h := MAP_SIZE / 2.0 - SPAWN_INSET
++	return [
++		Vector2(-h, -h), Vector2(h, h), Vector2(h, -h), Vector2(-h, h),
++		Vector2(0, -h), Vector2(0, h), Vector2(-h, 0), Vector2(h, 0),
++	]
+diff --git a/Components/Multiplayer/FFALobby.gd b/Components/Multiplayer/FFALobby.gd
+index 8432e46..559d657 100644
+--- a/Components/Multiplayer/FFALobby.gd
++++ b/Components/Multiplayer/FFALobby.gd
+@@ -14,7 +14,7 @@ var _lobby_box: VBoxContainer
+ var _players_label: RichTextLabel
+ var _address_label: Label
+ var _host_options: VBoxContainer
+-var _kill_spin: SpinBox
++var _rounds_spin: SpinBox
+ var _time_spin: SpinBox
+ var _start_btn: Button
+ var _wait_label: Label
+@@ -94,8 +94,9 @@ func _build_ui() -> void:
+ 	_host_options = VBoxContainer.new()
+ 	_host_options.add_theme_constant_override("separation", 10)
+ 	_lobby_box.add_child(_host_options)
+-	_kill_spin = _add_spin(_host_options, "Kills to win (0 = off)", 0, 50, int(Net.settings["kill_limit"]))
+-	_time_spin = _add_spin(_host_options, "Time limit, minutes (0 = off)", 0, 30, int(Net.settings["time_limit"]) / 60)
++	_rounds_spin = _add_spin(_host_options, "Rounds to win", 1, 15, int(Net.settings["rounds_to_win"]))
++	_time_spin = _add_spin(_host_options, "Round time limit, seconds (0 = off)", 0, 300, int(Net.settings["round_time"]))
++	_time_spin.step = 5
+ 	_start_btn = _button("Start match")
+ 	_start_btn.pressed.connect(_on_start_pressed)
+ 	_host_options.add_child(_start_btn)
+@@ -191,17 +192,15 @@ func _on_join_pressed() -> void:
+ 
+ func _on_start_pressed() -> void:
+ 	Net.settings = {
+-		"kill_limit": int(_kill_spin.value),
+-		"time_limit": int(_time_spin.value) * 60,
++		"rounds_to_win": int(_rounds_spin.value),
++		"round_time": int(_time_spin.value),
+ 	}
+-	if Net.settings["kill_limit"] == 0 and Net.settings["time_limit"] == 0:
+-		Net.settings["kill_limit"] = 10   # a match needs some way to end
+ 	Net.start_match()
+ 
+ func _on_back_pressed() -> void:
+ 	Net.leave()
+ 	_lobby_box.hide()
+-	get_tree().change_scene_to_file(Net.MENU_SCENE)
++	Net.go_to_main_menu()
+ 
+ func _on_join_failed(reason: String) -> void:
+ 	_connect_box.show()
+diff --git a/Components/Multiplayer/FFAPlayer.gd b/Components/Multiplayer/FFAPlayer.gd
+index e46ef2c..14e44fe 100644
+--- a/Components/Multiplayer/FFAPlayer.gd
++++ b/Components/Multiplayer/FFAPlayer.gd
+@@ -1,22 +1,10 @@
+ extends CharacterBody2D
+ class_name FFAPlayer
+-## Player used by the Free-For-All mode.
+-## - Movement/aim: owned by the player's own peer (replicated by "Sync").
+-## - Health/death/respawn: decided by the server, announced through RPCs.
+-
+-const RADIUS := 24.0
+-const MAX_HEALTH := 100
+-const MAX_SPEED := 300.0
+-const ACCEL := 2500.0
+-const FRICTION := 1700.0
+-const FIRE_RATE := 0.33
+-const BULLET_DAMAGE := 12
+-const BULLET_SPEED := 900.0
+-const MUZZLE_DISTANCE := 34.0
+-const DASH_SPEED := 950.0
+-const DASH_TIME := 0.16
+-const DASH_COOLDOWN := 1.2
+-const RESPAWN_INVULN := 2.0
++## Player used by the Free-For-All mode. All tuning values are in FFAConfig.
++## - Movement/aim/ammo: owned by the player's own peer (position replicated by "Sync").
++## - Health/death/round reset: decided by the server, announced through RPCs.
++## - The server also keeps its own ammo count and refuses shots the client
++##   should not have been able to fire (magazine empty / still reloading).
+ 
+ const SFX_DASH := preload("res://Assets/Sounds/dash.wav")
+ const SFX_HURT := preload("res://Assets/Sounds/huh.wav")
+@@ -27,9 +15,12 @@ var player_name := ""
+ var color := Color.WHITE
+ var world: FFAWorld
+ 
+-var health := MAX_HEALTH
++var health := FFAConfig.PLAYER_MAX_HEALTH
+ var alive := true
+-var invulnerable := false
++
++# Ammo (owner peer's view, used for the HUD and for firing)
++var ammo := FFAConfig.MAGAZINE_SIZE
++var reloading := false
+ 
+ # Replicated by the owner peer
+ var net_pos := Vector2.ZERO
+@@ -44,9 +35,14 @@ var _shoot_cd := 0.0
+ var _dash_cd := 0.0
+ var _dash_time := 0.0
+ var _dash_dir := Vector2.RIGHT
++var _reload_left := 0.0
+ var _last_server_shot := -10.0
+ var _ignore_net_until := 0.0
+ 
++# Server-side ammo bookkeeping
++var _srv_ammo := FFAConfig.MAGAZINE_SIZE
++var _srv_reload_end := 0.0   # 0 = not reloading
++
+ @onready var visual: Node2D = $Visual
+ @onready var core: Polygon2D = $Visual/Core
+ @onready var back: Polygon2D = $Visual/Back
+@@ -69,10 +65,11 @@ func _enter_tree() -> void:
+ func _ready() -> void:
+ 	player_name = Net.get_player_name(peer_id)
+ 	color = Net.get_player_color(peer_id)
+-	core.color = color.lightened(0.45)
+-	back.color = color
++	core.color = FFAConfig.glow(color.lightened(0.45))
++	back.color = FFAConfig.glow(color)
+ 	name_label.text = player_name
+ 	name_label.add_theme_color_override("font_color", color.lightened(0.3))
++	(shape.shape as CircleShape2D).radius = FFAConfig.PLAYER_RADIUS
+ 	if net_pos == Vector2.ZERO:
+ 		net_pos = position
+ 	queue_redraw()
+@@ -80,16 +77,16 @@ func _ready() -> void:
+ func is_local() -> bool:
+ 	return peer_id == multiplayer.get_unique_id()
+ 
++func _now() -> float:
++	return Time.get_ticks_msec() / 1000.0
++
+ # ---------------------------------------------------------------- per-frame
+ 
+ func _process(_delta: float) -> void:
+ 	visual.rotation = aim_angle
+-	var a := 1.0
+-	if dashing:
+-		a = 0.45
+-	elif invulnerable:
+-		a = 0.4 + 0.4 * absf(sin(Time.get_ticks_msec() / 90.0))
+-	visual.modulate.a = a
++	visual.modulate.a = 0.45 if dashing else 1.0
++	if is_local() and alive:
++		queue_redraw()   # keeps the ammo / reload / dash bars up to date
+ 
+ func _physics_process(delta: float) -> void:
+ 	if not alive:
+@@ -98,8 +95,7 @@ func _physics_process(delta: float) -> void:
+ 		_local_control(delta)
+ 		net_pos = position
+ 	else:
+-		var t := Time.get_ticks_msec() / 1000.0
+-		if t >= _ignore_net_until:
++		if _now() >= _ignore_net_until:
+ 			if position.distance_to(net_pos) > 250.0:
+ 				position = net_pos
+ 			else:
+@@ -107,20 +103,26 @@ func _physics_process(delta: float) -> void:
+ 
+ func _local_control(delta: float) -> void:
+ 	var can_act := world != null and world.match_active and not world.menu_open
++	var can_move := world != null and not world.menu_open and not world.movement_locked
+ 	_shoot_cd = maxf(_shoot_cd - delta, 0.0)
+ 	_dash_cd = maxf(_dash_cd - delta, 0.0)
+ 
+-	var move_input := world.get_move_input() if world != null and not world.menu_open else Vector2.ZERO
++	if reloading:
++		_reload_left -= delta
++		if _reload_left <= 0.0:
++			_finish_reload()
++
++	var move_input := world.get_move_input() if can_move else Vector2.ZERO
+ 	if _dash_time > 0.0:
+ 		_dash_time -= delta
+-		velocity = _dash_dir * DASH_SPEED
++		velocity = _dash_dir * FFAConfig.DASH_SPEED
+ 		if _dash_time <= 0.0:
+ 			dashing = false
+ 	else:
+ 		if move_input != Vector2.ZERO:
+-			velocity = velocity.move_toward(move_input * MAX_SPEED, ACCEL * delta)
++			velocity = velocity.move_toward(move_input * FFAConfig.MOVE_SPEED, FFAConfig.ACCELERATION * delta)
+ 		else:
+-			velocity = velocity.move_toward(Vector2.ZERO, FRICTION * delta)
++			velocity = velocity.move_toward(Vector2.ZERO, FFAConfig.FRICTION * delta)
+ 	move_and_slide()
+ 
+ 	var want_fire := false
+@@ -132,19 +134,61 @@ func _local_control(delta: float) -> void:
+ 		aim_angle = (get_global_mouse_position() - global_position).angle()
+ 		want_fire = Input.is_action_pressed("attack")
+ 
++	# consume touch button presses even when we cannot act, so they don't pile up
++	var reload_pressed := Input.is_action_just_pressed("reload") or world.consume_reload_request()
++	var dash_pressed := Input.is_action_just_pressed("gadget") or world.consume_dash_request()
++
+ 	if can_act:
+-		if want_fire and _shoot_cd <= 0.0:
+-			_shoot_cd = FIRE_RATE
++		if reload_pressed:
++			_begin_reload()
++		if want_fire and _shoot_cd <= 0.0 and not reloading and ammo > 0:
++			ammo -= 1
++			_shoot_cd = FFAConfig.FIRE_RATE
+ 			_fire_local()
+-		var dash_pressed := Input.is_action_just_pressed("gadget") or world.consume_dash_request()
++			if ammo <= 0 and FFAConfig.AUTO_RELOAD:
++				_begin_reload()
+ 		if dash_pressed and _dash_cd <= 0.0 and _dash_time <= 0.0:
+ 			_dash_dir = move_input if move_input != Vector2.ZERO else Vector2.from_angle(aim_angle)
+-			_dash_time = DASH_TIME
+-			_dash_cd = DASH_COOLDOWN
++			_dash_time = FFAConfig.DASH_TIME
++			_dash_cd = FFAConfig.DASH_COOLDOWN
+ 			dashing = true
+ 
+ func get_dash_ratio() -> float:
+-	return 1.0 - clampf(_dash_cd / DASH_COOLDOWN, 0.0, 1.0)
++	return 1.0 - clampf(_dash_cd / FFAConfig.DASH_COOLDOWN, 0.0, 1.0)
++
++func get_reload_ratio() -> float:
++	if not reloading:
++		return 1.0
++	return 1.0 - clampf(_reload_left / FFAConfig.RELOAD_TIME, 0.0, 1.0)
++
++# ---------------------------------------------------------------- reload
++
++func _begin_reload() -> void:
++	if reloading or ammo >= FFAConfig.MAGAZINE_SIZE:
++		return
++	reloading = true
++	_reload_left = FFAConfig.RELOAD_TIME
++	if multiplayer.is_server():
++		_server_begin_reload()
++	else:
++		request_reload.rpc_id(1)
++
++func _finish_reload() -> void:
++	reloading = false
++	_reload_left = 0.0
++	ammo = FFAConfig.MAGAZINE_SIZE
++	queue_redraw()
++
++@rpc("any_peer", "call_remote", "reliable")
++func request_reload() -> void:
++	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != peer_id:
++		return
++	_server_begin_reload()
++
++func _server_begin_reload() -> void:
++	if _srv_reload_end > 0.0 or _srv_ammo >= FFAConfig.MAGAZINE_SIZE:
++		return
++	_srv_reload_end = _now() + FFAConfig.RELOAD_TIME
+ 
+ # ---------------------------------------------------------------- shooting
+ 
+@@ -154,7 +198,7 @@ func _fire_local() -> void:
+ 	else:
+ 		# Show the shot immediately, the server decides whether it really counts.
+ 		var dir := Vector2.from_angle(aim_angle)
+-		world.spawn_bullet(peer_id, global_position + dir * MUZZLE_DISTANCE, dir)
++		world.spawn_bullet(peer_id, global_position + dir * FFAConfig.MUZZLE_DISTANCE, dir)
+ 		request_fire.rpc_id(1, aim_angle)
+ 
+ @rpc("any_peer", "call_remote", "reliable")
+@@ -166,17 +210,28 @@ func request_fire(angle: float) -> void:
+ func _server_fire(angle: float) -> void:
+ 	if not alive or world == null or not world.match_active:
+ 		return
+-	var now := Time.get_ticks_msec() / 1000.0
+-	if now - _last_server_shot < FIRE_RATE * 0.8:
++	var now := _now()
++	if now - _last_server_shot < FFAConfig.FIRE_RATE * 0.8:
++		return
++	# Reload finished? (small tolerance for network lag)
++	if _srv_reload_end > 0.0:
++		if now + FFAConfig.RELOAD_LAG_TOLERANCE < _srv_reload_end:
++			return
++		_srv_reload_end = 0.0
++		_srv_ammo = FFAConfig.MAGAZINE_SIZE
++	if _srv_ammo <= 0:
+ 		return
++	_srv_ammo -= 1
+ 	_last_server_shot = now
++	if _srv_ammo <= 0 and FFAConfig.AUTO_RELOAD:
++		_server_begin_reload()
+ 	var dir := Vector2.from_angle(angle)
+-	world.broadcast_bullet.rpc(peer_id, global_position + dir * MUZZLE_DISTANCE, dir)
++	world.broadcast_bullet.rpc(peer_id, global_position + dir * FFAConfig.MUZZLE_DISTANCE, dir)
+ 
+ # ---------------------------------------------------------------- health (server decides)
+ 
+ func server_take_damage(amount: int, attacker: int) -> void:
+-	if not multiplayer.is_server() or not alive or invulnerable:
++	if not multiplayer.is_server() or not alive or world == null or not world.match_active:
+ 		return
+ 	health = maxi(health - amount, 0)
+ 	_damaged.rpc(health, amount)
+@@ -195,13 +250,14 @@ func _damaged(new_health: int, amount: int) -> void:
+ 			world.shake(14.0)
+ 	var tw := create_tween()
+ 	tw.tween_property(core, "color", Color.WHITE, 0.04)
+-	tw.tween_property(core, "color", color.lightened(0.45), 0.12)
++	tw.tween_property(core, "color", FFAConfig.glow(color.lightened(0.45)), 0.12)
+ 
+ @rpc("authority", "call_local", "reliable")
+ func die(_killer: int) -> void:
+ 	alive = false
+ 	health = 0
+ 	dashing = false
++	reloading = false
+ 	_dash_time = 0.0
+ 	velocity = Vector2.ZERO
+ 	hide()
+@@ -211,32 +267,70 @@ func die(_killer: int) -> void:
+ 		world.play_sfx(SFX_BOOM, -6.0)
+ 		world.shake(26.0 if is_local() else 10.0)
+ 
++## Called by the server at the start of every round (after the first one):
++## full health, full magazine, new spawn point.
+ @rpc("authority", "call_local", "reliable")
+-func respawn(pos: Vector2) -> void:
++func reset_for_round(pos: Vector2) -> void:
+ 	position = pos
+ 	net_pos = pos
+ 	velocity = Vector2.ZERO
+-	_ignore_net_until = Time.get_ticks_msec() / 1000.0 + 0.3
+-	health = MAX_HEALTH
++	_ignore_net_until = _now() + 0.3
++	health = FFAConfig.PLAYER_MAX_HEALTH
+ 	alive = true
+-	invulnerable = true
++	dashing = false
++	_dash_time = 0.0
++	_dash_cd = 0.0
+ 	_shoot_cd = 0.0
++	ammo = FFAConfig.MAGAZINE_SIZE
++	reloading = false
++	_reload_left = 0.0
++	_srv_ammo = FFAConfig.MAGAZINE_SIZE
++	_srv_reload_end = 0.0
++	_last_server_shot = -10.0
+ 	show()
+ 	shape.set_deferred("disabled", false)
+ 	queue_redraw()
+-	await get_tree().create_timer(RESPAWN_INVULN).timeout
+-	if is_instance_valid(self):
+-		invulnerable = false
++	if world != null and world.camera != null:
++		world.camera.snap()
+ 
+ # ---------------------------------------------------------------- drawing
++# Bars stacked above the ship:  health (everyone)  >  ammo / reload  >  dash cooldown (you only)
++
++const BAR_W := 90.0
++
++func _draw_bar(rect: Rect2, ratio: float, fill: Color) -> void:
++	draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.45))
++	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(ratio, 0.0, 1.0), rect.size.y)), fill)
+ 
+ func _draw() -> void:
+ 	if not alive:
+ 		return
+-	var w := 90.0
+-	var h := 11.0
+-	var rect := Rect2(Vector2(-w / 2.0, -50.0), Vector2(w, h))
+-	draw_rect(rect.grow(2.0), Color(0, 0, 0, 0.45))
+-	var ratio := clampf(float(health) / MAX_HEALTH, 0.0, 1.0)
+-	var fill := Color(0.35, 0.8, 0.45).lerp(Color(0.9, 0.35, 0.35), 1.0 - ratio)
+-	draw_rect(Rect2(rect.position, Vector2(w * ratio, h)), fill)
++	var half := BAR_W / 2.0
++
++	# 1) health
++	var ratio := clampf(float(health) / FFAConfig.PLAYER_MAX_HEALTH, 0.0, 1.0)
++	_draw_bar(Rect2(-half, -58.0, BAR_W, 10.0), ratio,
++		Color(0.35, 0.8, 0.45).lerp(Color(0.9, 0.35, 0.35), 1.0 - ratio))
++
++	if not is_local():
++		return
++
++	# 2) bullets left, or the reload progress while reloading
++	var ammo_rect := Rect2(-half, -45.0, BAR_W, 7.0)
++	if reloading:
++		_draw_bar(ammo_rect, get_reload_ratio(), Color(1.0, 0.8, 0.35))
++	elif FFAConfig.MAGAZINE_SIZE <= 12:
++		var n := FFAConfig.MAGAZINE_SIZE
++		var gap := 3.0
++		var seg_w := (BAR_W - gap * (n - 1)) / n
++		for i in n:
++			var r := Rect2(-half + i * (seg_w + gap), ammo_rect.position.y, seg_w, ammo_rect.size.y)
++			draw_rect(r.grow(1.5), Color(0, 0, 0, 0.45))
++			if i < ammo:
++				draw_rect(r, Color(0.95, 0.95, 0.95))
++	else:
++		_draw_bar(ammo_rect, float(ammo) / FFAConfig.MAGAZINE_SIZE, Color(0.95, 0.95, 0.95))
++
++	# 3) dash: only while it is recharging
++	if _dash_cd > 0.0:
++		_draw_bar(Rect2(-half, -35.0, BAR_W, 5.0), get_dash_ratio(), Color(0.4, 0.8, 1.0))
+diff --git a/Components/Multiplayer/FFAPlayer.tscn b/Components/Multiplayer/FFAPlayer.tscn
+index 114ce29..367f0c6 100644
+--- a/Components/Multiplayer/FFAPlayer.tscn
++++ b/Components/Multiplayer/FFAPlayer.tscn
+@@ -29,9 +29,9 @@ polygon = PackedVector2Array(-16, -19, -6.18, -23.33, 22.03, 0, -6.18, 23.33, -1
+ 
+ [node name="NameLabel" type="Label" parent="."]
+ offset_left = -100.0
+-offset_top = -92.0
++offset_top = -100.0
+ offset_right = 100.0
+-offset_bottom = -52.0
++offset_bottom = -60.0
+ theme_override_font_sizes/font_size = 30
+ horizontal_alignment = 1
+ vertical_alignment = 1
+diff --git a/Components/Multiplayer/FFAWorld.gd b/Components/Multiplayer/FFAWorld.gd
+index ab59e97..5b58c5c 100644
+--- a/Components/Multiplayer/FFAWorld.gd
++++ b/Components/Multiplayer/FFAWorld.gd
+@@ -1,11 +1,12 @@
+ extends Node2D
+ class_name FFAWorld
+-## Free-For-All arena. Built mostly from code so the scene file stays trivial.
++## Free-For-All arena: last player standing wins the ROUND, first to
++## `rounds_to_win` round wins takes the GAME. All numbers are in FFAConfig.
+ ##
+ ## Authority model
+ ##   * Every peer moves/aims its own player (replicated by FFAPlayer/Sync).
+-##   * The server validates shots, applies damage, counts kills, respawns
+-##     players, runs the clock and decides when the match ends.
++##   * The server validates shots + ammo, applies damage, decides who is
++##     eliminated, runs the round flow and decides when the game ends.
+ 
+ const PLAYER_SCENE := preload("res://Components/Multiplayer/FFAPlayer.tscn")
+ const BULLET_SCENE := preload("res://Components/Multiplayer/FFABullet.tscn")
+@@ -13,47 +14,50 @@ const EXPLODE_PAR := preload("res://Components/Explosions/ExplodePar.tscn")
+ const SHOOT_PART := preload("res://Components/Explosions/shoot_part.tscn")
+ const NUM_POPUP := preload("res://Components/UI/MyWorldUI/NumPopup.tscn")
+ const JOYSTICK := preload("res://Components/JoyStick/joystick.tscn")
+-const CAMERA_SCRIPT := preload("res://Components/PLayer/Camera.gd")
+ const GAME_THEME := preload("res://Assets/Res/GameTheme.tres")
+ const SFX_SHOOT := preload("res://Assets/Sounds/Shoot25.wav")
+ 
+-const ARENA := Rect2(-1408, -608, 2816, 1216)
+-const SPAWN_POINTS: Array[Vector2] = [
+-	Vector2(-1150, -450), Vector2(1150, -450), Vector2(-1150, 450), Vector2(1150, 450),
+-	Vector2(0, -480), Vector2(0, 480), Vector2(-1150, 0), Vector2(1150, 0),
+-]
+-const RESPAWN_TIME := 3.0
+-const COUNTDOWN := 3
++enum Phase { WAITING, COUNTDOWN, FIGHT, ROUND_END, MATCH_END }
+ 
+-var match_active := false
+-var ended := false
++var arena := FFAConfig.map_rect()
++
++var phase := Phase.WAITING
++var match_active := false      # true only while the round is being fought
++var movement_locked := false   # true during the pre-round countdown
++var ended := false             # the whole game is over
+ var menu_open := false
+ var touch_mode := false
+ 
+-var kill_limit := 10
+-var time_limit := 300
+-var scores: Dictionary = {}   # peer_id -> {"kills": int, "deaths": int}
++var rounds_to_win := FFAConfig.ROUNDS_TO_WIN
++var round_time := FFAConfig.ROUND_TIME_LIMIT
++var round_number := 0
++var scores: Dictionary = {}    # peer_id -> {"wins": int}
+ 
+ var players_node: Node2D
+ var bullets_node: Node2D
+ var spawner: MultiplayerSpawner
+-var camera: Camera2D
++var camera: FFACamera
+ var move_joystick: Joystick
+ var aim_joystick: Joystick
+ 
+-var _time_display := -1
+-var _last_time_sent := -1
++# server-only
++var _started_with := 0
++var _round_over := false
+ var _time_left := 0.0
++var _last_time_sent := -1
++
++var _time_display := -1
+ var _dash_requested := false
++var _reload_requested := false
++var _board_cache := ""
++var _banner_tween: Tween
+ 
+ # HUD
+-var _timer_label: Label
++var _round_label: Label
+ var _banner: Label
+ var _respawn_label: Label
+ var _board: RichTextLabel
+ var _feed: VBoxContainer
+-var _health_bar: ProgressBar
+-var _dash_bar: ProgressBar
+ var _menu_panel: PanelContainer
+ var _results_panel: PanelContainer
+ var _results_title: Label
+@@ -66,12 +70,13 @@ var _results_wait: Label
+ func _ready() -> void:
+ 	Engine.time_scale = 1.0
+ 	touch_mode = OS.has_feature("mobile")
++	_ensure_input_actions()
+ 	# Allows pressing F6 on this scene in the editor for a quick solo test.
+ 	if not Net.is_online():
+ 		Net.host_game()
+ 		Net.in_match = true
+-	kill_limit = int(Net.settings.get("kill_limit", 10))
+-	time_limit = int(Net.settings.get("time_limit", 300))
++	rounds_to_win = maxi(int(Net.settings.get("rounds_to_win", FFAConfig.ROUNDS_TO_WIN)), 1)
++	round_time = maxi(int(Net.settings.get("round_time", FFAConfig.ROUND_TIME_LIMIT)), 0)
+ 
+ 	_build_environment()
+ 	_build_camera()
+@@ -86,6 +91,15 @@ func _ready() -> void:
+ 		Net.all_peers_loaded.connect(_begin_match, CONNECT_ONE_SHOT)
+ 	Net.notify_world_ready()
+ 
++## The "reload" action is also added to project.godot; this is only a safety net.
++func _ensure_input_actions() -> void:
++	if InputMap.has_action("reload"):
++		return
++	InputMap.add_action("reload")
++	var ev := InputEventKey.new()
++	ev.physical_keycode = KEY_R
++	InputMap.action_add_event("reload", ev)
++
+ func _build_environment() -> void:
+ 	var env := Environment.new()
+ 	env.background_mode = Environment.BG_CANVAS
+@@ -100,44 +114,42 @@ func _build_environment() -> void:
+ 	env.glow_bloom = 0.58
+ 	env.glow_hdr_threshold = 1.08
+ 	env.glow_hdr_scale = 1.54
++	env.glow_hdr_luminance_cap = 57.73   # same as your MyWorld environment
+ 	var we := WorldEnvironment.new()
+ 	we.name = "WorldEnvironment"
+ 	we.environment = env
+ 	add_child(we)
+ 
+ func _build_camera() -> void:
+-	camera = Camera2D.new()
++	camera = FFACamera.new()
+ 	camera.name = "Camera"
+-	camera.set_script(CAMERA_SCRIPT)
+-	camera.zoom = Vector2(0.55, 0.55)   # whole arena is visible, like the original map
++	camera.world = self
+ 	add_child(camera)
+ 
++func _rect_points(r: Rect2) -> PackedVector2Array:
++	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
++
+ func _build_arena() -> void:
+ 	var outside := Polygon2D.new()
+ 	outside.color = Color(0.0703, 0.08626, 0.19)
+ 	outside.z_index = -12
+-	outside.polygon = PackedVector2Array([Vector2(-6000, -6000), Vector2(6000, -6000),
+-		Vector2(6000, 6000), Vector2(-6000, 6000)])
++	outside.polygon = _rect_points(arena.grow(FFAConfig.MAP_SIZE))
+ 	add_child(outside)
+ 
+ 	var floor_poly := Polygon2D.new()
+ 	floor_poly.color = Color(0.0862745, 0.105882, 0.231373)
+ 	floor_poly.z_index = -10
+-	floor_poly.polygon = PackedVector2Array([ARENA.position, Vector2(ARENA.end.x, ARENA.position.y),
+-		ARENA.end, Vector2(ARENA.position.x, ARENA.end.y)])
++	floor_poly.polygon = _rect_points(arena)
+ 	add_child(floor_poly)
+ 
+-	var t := 300.0
+-	_add_wall(Rect2(ARENA.position.x - t, ARENA.position.y - t, ARENA.size.x + t * 2.0, t))
+-	_add_wall(Rect2(ARENA.position.x - t, ARENA.end.y, ARENA.size.x + t * 2.0, t))
+-	_add_wall(Rect2(ARENA.position.x - t, ARENA.position.y, t, ARENA.size.y))
+-	_add_wall(Rect2(ARENA.end.x, ARENA.position.y, t, ARENA.size.y))
+-
+-	# Cover in the middle of the arena
+-	_add_pillar(Vector2.ZERO, Vector2(170, 170))
+-	for sx in [-1, 1]:
+-		for sy in [-1, 1]:
+-			_add_pillar(Vector2(520.0 * sx, 240.0 * sy), Vector2(140, 140))
++	var t := FFAConfig.WALL_THICKNESS
++	_add_wall(Rect2(arena.position.x - t, arena.position.y - t, arena.size.x + t * 2.0, t))
++	_add_wall(Rect2(arena.position.x - t, arena.end.y, arena.size.x + t * 2.0, t))
++	_add_wall(Rect2(arena.position.x - t, arena.position.y, t, arena.size.y))
++	_add_wall(Rect2(arena.end.x, arena.position.y, t, arena.size.y))
++
++	for p in FFAConfig.PILLARS:
++		_add_pillar(p[0], p[1])
+ 	queue_redraw()
+ 
+ func _add_wall(rect: Rect2) -> StaticBody2D:
+@@ -166,22 +178,20 @@ func _add_pillar(center: Vector2, size: Vector2) -> void:
+ 	outline.points = pts
+ 	outline.closed = true
+ 	outline.width = 5.0
+-	outline.default_color = Color(0.42, 0.47, 0.95, 0.8)
++	outline.default_color = FFAConfig.glow(Color(0.42, 0.47, 0.95, 0.8))
+ 	outline.z_index = -4
+ 	body.add_child(outline)
+ 
+ func _draw() -> void:
+ 	var grid := Color(1, 1, 1, 0.035)
+-	var step := 176.0
+-	var x := ARENA.position.x
+-	while x <= ARENA.end.x:
+-		draw_line(Vector2(x, ARENA.position.y), Vector2(x, ARENA.end.y), grid, 2.0)
+-		x += step
+-	var y := ARENA.position.y
+-	while y <= ARENA.end.y:
+-		draw_line(Vector2(ARENA.position.x, y), Vector2(ARENA.end.x, y), grid, 2.0)
+-		y += step
+-	draw_rect(ARENA, Color(0.45, 0.5, 1.0, 0.85), false, 6.0)
++	var cells := maxi(roundi(arena.size.x / 200.0), 1)
++	var step := arena.size.x / cells
++	for i in cells + 1:
++		var x := arena.position.x + step * i
++		var y := arena.position.y + step * i
++		draw_line(Vector2(x, arena.position.y), Vector2(x, arena.end.y), grid, 2.0)
++		draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), grid, 2.0)
++	draw_rect(arena, FFAConfig.glow(Color(0.45, 0.5, 1.0, 0.85)), false, 6.0)
+ 
+ func _build_networking() -> void:
+ 	players_node = Node2D.new()
+@@ -211,6 +221,16 @@ func get_player(id: int) -> FFAPlayer:
+ func get_local_player() -> FFAPlayer:
+ 	return get_player(multiplayer.get_unique_id())
+ 
++## Living players, sorted by peer id (used by the spectator camera and round logic).
++func get_alive_players() -> Array[FFAPlayer]:
++	var out: Array[FFAPlayer] = []
++	for child in players_node.get_children():
++		var p := child as FFAPlayer
++		if p != null and p.alive and not p.is_queued_for_deletion():
++			out.append(p)
++	out.sort_custom(func(a: FFAPlayer, b: FFAPlayer) -> bool: return a.peer_id < b.peer_id)
++	return out
++
+ # ------------------------------------------------------------------ input helpers
+ 
+ func get_move_input() -> Vector2:
+@@ -223,6 +243,11 @@ func consume_dash_request() -> bool:
+ 	_dash_requested = false
+ 	return r
+ 
++func consume_reload_request() -> bool:
++	var r := _reload_requested
++	_reload_requested = false
++	return r
++
+ func _unhandled_input(event: InputEvent) -> void:
+ 	if event.is_action_pressed("pause") and not ended:
+ 		_set_menu(not menu_open)
+@@ -257,8 +282,8 @@ func popup_text(pos: Vector2, text: String, color: Color) -> void:
+ 	add_child(pop)
+ 
+ func shake(strength: float) -> void:
+-	if camera != null and camera.has_method("apply_shake"):
+-		camera.call("apply_shake", strength)
++	if camera != null:
++		camera.apply_shake(strength)
+ 
+ # ------------------------------------------------------------------ bullets
+ 
+@@ -293,80 +318,107 @@ func broadcast_bullet(owner_id: int, pos: Vector2, dir: Vector2) -> void:
+ func _begin_match() -> void:
+ 	var ids: Array = Net.players.keys()
+ 	ids.sort()
+-	var spots: Array[Vector2] = SPAWN_POINTS.duplicate()
+-	spots.shuffle()
++	_started_with = ids.size()
+ 	scores.clear()
+-	for i in ids.size():
+-		var id: int = ids[i]
+-		scores[id] = {"kills": 0, "deaths": 0}
+-		spawner.spawn({"id": id, "pos": spots[i % spots.size()]})
++	var spots := _assign_spawns(ids)
++	for id in ids:
++		scores[id] = {"wins": 0}
++		spawner.spawn({"id": id, "pos": spots[id]})
+ 	_sync_scores.rpc(scores)
+-	_time_left = float(time_limit)
+-	_last_time_sent = -1
+-	_sync_time.rpc(time_limit if time_limit > 0 else -1)
+-	for i in range(COUNTDOWN, 0, -1):
+-		_show_banner.rpc(str(i), 0.9)
++	round_number = 0
++	_start_round(false)
++
++## Gives every player a spawn point; the first points are far apart, and the
++## layout is randomly mirrored so rounds don't always start the same way.
++func _assign_spawns(ids: Array) -> Dictionary:
++	var order := FFAConfig.spawn_points()
++	var flip := Vector2(1.0 if randf() < 0.5 else -1.0, 1.0 if randf() < 0.5 else -1.0)
++	var spots: Array[Vector2] = []
++	for i in ids.size():
++		spots.append(order[i % order.size()] * flip)
++	spots.shuffle()
++	var out := {}
++	for i in ids.size():
++		out[ids[i]] = spots[i]
++	return out
++
++func _start_round(reset_players: bool) -> void:
++	round_number += 1
++	_round_over = false
++	if reset_players:
++		var ids: Array = scores.keys()
++		ids.sort()
++		var spots := _assign_spawns(ids)
++		for id in ids:
++			var p := get_player(id)
++			if p != null:
++				p.reset_for_round.rpc(spots[id])
++	_new_round.rpc(round_number)
++	_set_phase.rpc(Phase.COUNTDOWN)
++	_show_banner.rpc("ROUND %d" % round_number, FFAConfig.ROUND_INTRO_TIME, Color.WHITE, 110)
++	await get_tree().create_timer(FFAConfig.ROUND_INTRO_TIME).timeout
++	for i in range(FFAConfig.COUNTDOWN, 0, -1):
++		if ended or not is_inside_tree():
++			return
++		_show_banner.rpc(str(i), 0.9, Color.WHITE, 150)
+ 		await get_tree().create_timer(1.0).timeout
+-	_show_banner.rpc("FIGHT!", 1.0)
+-	_set_active.rpc(true)
++	if ended or not is_inside_tree():
++		return
++	_time_left = float(round_time)
++	_last_time_sent = -1
++	_sync_time.rpc(round_time if round_time > 0 else -1)
++	_show_banner.rpc("FIGHT!", 1.0, Color.WHITE, 150)
++	_set_phase.rpc(Phase.FIGHT)
++	_check_round_end()   # covers someone leaving during the countdown
+ 
++## Called by FFAPlayer on the server when a player's health hits 0.
+ func server_player_died(victim: int, killer: int) -> void:
+-	if ended:
++	if ended or _round_over:
+ 		return
+-	if scores.has(victim):
+-		scores[victim]["deaths"] = int(scores[victim]["deaths"]) + 1
+-	if killer != victim and scores.has(killer):
+-		scores[killer]["kills"] = int(scores[killer]["kills"]) + 1
+-	_sync_scores.rpc(scores)
+ 	_announce_kill.rpc(killer, victim)
+ 	var p := get_player(victim)
+ 	if p != null:
+ 		p.die.rpc(killer)
+-	if kill_limit > 0 and scores.has(killer) and int(scores[killer]["kills"]) >= kill_limit:
+-		_finish_match()
++	_check_round_end()
++
++func _check_round_end() -> void:
++	if ended or _round_over or phase != Phase.FIGHT or _started_with < 2:
+ 		return
+-	await get_tree().create_timer(RESPAWN_TIME).timeout
+-	if ended:
++	var alive: Array[FFAPlayer] = []
++	for p in get_alive_players():
++		if scores.has(p.peer_id):
++			alive.append(p)
++	if alive.size() > 1:
+ 		return
+-	p = get_player(victim)
+-	if p != null:
+-		p.respawn.rpc(_pick_spawn())
+-
+-func _pick_spawn() -> Vector2:
+-	var candidates: Array = []
+-	for sp in SPAWN_POINTS:
+-		var nearest := INF
+-		for child in players_node.get_children():
+-			var other := child as FFAPlayer
+-			if other != null and other.alive:
+-				nearest = minf(nearest, sp.distance_to(other.position))
+-		candidates.append([nearest, sp])
+-	candidates.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+-	var pick: Array = candidates[randi() % mini(3, candidates.size())]
+-	return pick[1]
+-
+-func _leader() -> int:
+-	var best := -1
+-	var best_k := -1
+-	var best_d := 0
+-	var tie := false
+-	for id in scores.keys():
+-		var k := int(scores[id]["kills"])
+-		var d := int(scores[id]["deaths"])
+-		if k > best_k or (k == best_k and d < best_d):
+-			best = id
+-			best_k = k
+-			best_d = d
+-			tie = false
+-		elif k == best_k and d == best_d:
+-			tie = true
+-	return -1 if tie else best
+-
+-func _finish_match() -> void:
++	_end_round(alive[0].peer_id if alive.size() == 1 else -1)
++
++func _end_round(winner: int) -> void:
++	if ended or _round_over:
++		return
++	_round_over = true
++	_set_phase.rpc(Phase.ROUND_END)
++	if winner != -1 and scores.has(winner):
++		scores[winner]["wins"] = int(scores[winner]["wins"]) + 1
++	_sync_scores.rpc(scores)
++	if winner == -1 or not scores.has(winner):
++		_show_banner.rpc("ROUND DRAW", FFAConfig.ROUND_END_DELAY, Color(0.8, 0.8, 0.8), 80)
++	else:
++		_show_banner.rpc("%s WINS THE ROUND" % Net.get_player_name(winner).to_upper(),
++			FFAConfig.ROUND_END_DELAY, Net.get_player_color(winner).lightened(0.3), 70)
++		if int(scores[winner]["wins"]) >= rounds_to_win:
++			await get_tree().create_timer(minf(FFAConfig.ROUND_END_DELAY, 2.0)).timeout
++			_finish_match(winner)
++			return
++	await get_tree().create_timer(FFAConfig.ROUND_END_DELAY).timeout
++	if ended or not is_inside_tree():
++		return
++	_start_round(true)
++
++func _finish_match(winner: int) -> void:
+ 	if ended:
+ 		return
+ 	ended = true
+-	_end_match.rpc(_leader(), scores)
++	_end_match.rpc(winner, scores)
+ 
+ func _on_peer_left(id: int) -> void:
+ 	if not multiplayer.is_server():
+@@ -376,16 +428,23 @@ func _on_peer_left(id: int) -> void:
+ 		p.queue_free()
+ 	scores.erase(id)
+ 	_sync_scores.rpc(scores)
++	if ended or _started_with < 2:
++		return
++	if scores.size() <= 1:
++		# everybody else left: the last one standing takes the game
++		_finish_match(scores.keys()[0] if scores.size() == 1 else -1)
++		return
++	_check_round_end()
+ 
+ func _process(delta: float) -> void:
+-	if multiplayer.is_server() and match_active and not ended and time_limit > 0:
++	if multiplayer.is_server() and phase == Phase.FIGHT and not _round_over and round_time > 0:
+ 		_time_left -= delta
+ 		var secs := int(ceil(maxf(_time_left, 0.0)))
+ 		if secs != _last_time_sent:
+ 			_last_time_sent = secs
+ 			_sync_time.rpc(secs)
+ 		if _time_left <= 0.0:
+-			_finish_match()
++			_end_round(-1)
+ 	_update_hud()
+ 
+ # ------------------------------------------------------------------ match flow (RPCs)
+@@ -393,29 +452,39 @@ func _process(delta: float) -> void:
+ @rpc("authority", "call_local", "reliable")
+ func _sync_scores(data: Dictionary) -> void:
+ 	scores = data
+-	_board.text = ""
+-	_board.append_text(_board_bbcode(scores))
+ 
+ @rpc("authority", "call_local", "unreliable")
+ func _sync_time(seconds: int) -> void:
+ 	_time_display = seconds
+ 
+ @rpc("authority", "call_local", "reliable")
+-func _set_active(value: bool) -> void:
+-	match_active = value
++func _set_phase(value: int) -> void:
++	phase = value as Phase
++	match_active = phase == Phase.FIGHT
++	movement_locked = phase == Phase.COUNTDOWN
+ 
+ @rpc("authority", "call_local", "reliable")
+-func _show_banner(text: String, seconds: float) -> void:
++func _new_round(n: int) -> void:
++	round_number = n
++	for b in bullets_node.get_children():
++		b.queue_free()
++
++@rpc("authority", "call_local", "reliable")
++func _show_banner(text: String, seconds: float, tint: Color, font_size: int) -> void:
+ 	_banner.text = text
++	_banner.add_theme_font_size_override("font_size", font_size)
++	_banner.add_theme_color_override("font_color", tint)
+ 	_banner.show()
+ 	_banner.modulate.a = 1.0
+ 	_banner.pivot_offset = _banner.size / 2.0
+-	_banner.scale = Vector2(1.6, 1.6)
+-	var tw := create_tween()
+-	tw.tween_property(_banner, "scale", Vector2.ONE, 0.2)
+-	tw.tween_interval(maxf(seconds - 0.5, 0.1))
+-	tw.tween_property(_banner, "modulate:a", 0.0, 0.3)
+-	tw.tween_callback(_banner.hide)
++	_banner.scale = Vector2(1.5, 1.5)
++	if _banner_tween != null:
++		_banner_tween.kill()
++	_banner_tween = create_tween()
++	_banner_tween.tween_property(_banner, "scale", Vector2.ONE, 0.2)
++	_banner_tween.tween_interval(maxf(seconds - 0.5, 0.1))
++	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.3)
++	_banner_tween.tween_callback(_banner.hide)
+ 
+ @rpc("authority", "call_local", "reliable")
+ func _announce_kill(killer: int, victim: int) -> void:
+@@ -431,8 +500,9 @@ func _announce_kill(killer: int, victim: int) -> void:
+ 		line.append_text("%s [color=#aaaaaa]eliminated[/color] %s" % [_colored_name(killer), _colored_name(victim)])
+ 	_feed.add_child(line)
+ 	while _feed.get_child_count() > 5:
+-		_feed.get_child(0).queue_free()
+-		_feed.remove_child(_feed.get_child(0))
++		var old := _feed.get_child(0)
++		_feed.remove_child(old)
++		old.queue_free()
+ 	var tw := create_tween()
+ 	tw.tween_interval(4.0)
+ 	tw.tween_property(line, "modulate:a", 0.0, 0.5)
+@@ -441,17 +511,20 @@ func _announce_kill(killer: int, victim: int) -> void:
+ @rpc("authority", "call_local", "reliable")
+ func _end_match(winner: int, data: Dictionary) -> void:
+ 	ended = true
++	phase = Phase.MATCH_END
+ 	match_active = false
++	movement_locked = false
+ 	scores = data
+ 	_set_menu(false)
++	_banner.hide()
+ 	if winner == -1:
+ 		_results_title.text = "DRAW"
+ 		_results_title.remove_theme_color_override("font_color")
+ 	else:
+-		_results_title.text = "%s WINS!" % Net.get_player_name(winner).to_upper()
++		_results_title.text = "%s WINS THE GAME!" % Net.get_player_name(winner).to_upper()
+ 		_results_title.add_theme_color_override("font_color", Net.get_player_color(winner).lightened(0.3))
+ 	_results_board.text = ""
+-	_results_board.append_text(_board_bbcode(scores))
++	_results_board.append_text(_board_bbcode(scores, false))
+ 	_results_host_box.visible = multiplayer.is_server()
+ 	_results_wait.visible = not multiplayer.is_server()
+ 	_results_panel.show()
+@@ -462,18 +535,20 @@ func _colored_name(id: int) -> String:
+ 	return "[color=#%s]%s[/color]" % [Net.get_player_color(id).to_html(false),
+ 		Net.get_player_name(id).replace("[", "[lb]")]
+ 
+-func _board_bbcode(data: Dictionary) -> String:
++func _board_bbcode(data: Dictionary, show_dead: bool = true) -> String:
+ 	var ids: Array = data.keys()
+ 	ids.sort_custom(func(a: int, b: int) -> bool:
+-		var ka := int(data[a]["kills"])
+-		var kb := int(data[b]["kills"])
+-		if ka != kb:
+-			return ka > kb
+-		return int(data[a]["deaths"]) < int(data[b]["deaths"]))
++		var wa := int(data[a]["wins"])
++		var wb := int(data[b]["wins"])
++		return wa > wb if wa != wb else a < b)
+ 	var out := ""
+ 	for id in ids:
+ 		var me: bool = id == multiplayer.get_unique_id()
+-		var line: String = "%s   %d kills / %d deaths" % [_colored_name(id), int(data[id]["kills"]), int(data[id]["deaths"])]
++		var name_bb := _colored_name(id)
++		var p := get_player(id)
++		if show_dead and p != null and not p.alive and phase in [Phase.FIGHT, Phase.ROUND_END]:
++			name_bb = "[s]%s[/s]" % name_bb
++		var line: String = "%s   %d / %d" % [name_bb, int(data[id]["wins"]), rounds_to_win]
+ 		out += ("[b]%s[/b]" % line if me else line) + "\n"
+ 	return out.strip_edges()
+ 
+@@ -493,13 +568,13 @@ func _build_hud() -> void:
+ 	layer.add_child(root)
+ 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ 
+-	_timer_label = _make_label(34)
+-	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+-	root.add_child(_timer_label)
+-	_timer_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+-	_timer_label.custom_minimum_size = Vector2(500, 0)
+-	_timer_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+-	_timer_label.offset_top = 10
++	_round_label = _make_label(34)
++	_round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
++	root.add_child(_round_label)
++	_round_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
++	_round_label.custom_minimum_size = Vector2(600, 0)
++	_round_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
++	_round_label.offset_top = 10
+ 
+ 	_banner = _make_label(130)
+ 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+@@ -511,14 +586,15 @@ func _build_hud() -> void:
+ 	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+ 	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+ 
+-	_respawn_label = _make_label(40)
++	_respawn_label = _make_label(34)
+ 	_respawn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ 	_respawn_label.hide()
+ 	root.add_child(_respawn_label)
+-	_respawn_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+-	_respawn_label.custom_minimum_size = Vector2(700, 0)
++	_respawn_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
++	_respawn_label.custom_minimum_size = Vector2(900, 0)
+ 	_respawn_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+-	_respawn_label.offset_top = 110
++	_respawn_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
++	_respawn_label.offset_bottom = -24
+ 
+ 	_board = RichTextLabel.new()
+ 	_board.bbcode_enabled = true
+@@ -539,28 +615,7 @@ func _build_hud() -> void:
+ 	root.add_child(_feed)
+ 	_feed.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+ 	_feed.offset_left = 14
+-	_feed.offset_top = 52
+-
+-	var bars := VBoxContainer.new()
+-	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	bars.alignment = BoxContainer.ALIGNMENT_END
+-	root.add_child(bars)
+-	bars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+-	bars.grow_horizontal = Control.GROW_DIRECTION_BOTH
+-	bars.grow_vertical = Control.GROW_DIRECTION_BEGIN
+-	bars.offset_bottom = -18
+-	_health_bar = ProgressBar.new()
+-	_health_bar.custom_minimum_size = Vector2(380, 26)
+-	_health_bar.max_value = FFAPlayer.MAX_HEALTH
+-	_health_bar.show_percentage = false
+-	_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	bars.add_child(_health_bar)
+-	_dash_bar = ProgressBar.new()
+-	_dash_bar.custom_minimum_size = Vector2(380, 12)
+-	_dash_bar.max_value = 1.0
+-	_dash_bar.show_percentage = false
+-	_dash_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	bars.add_child(_dash_bar)
++	_feed.offset_top = 76
+ 
+ 	_menu_panel = _make_panel(root)
+ 	var mv := _menu_panel.get_child(0) as VBoxContainer
+@@ -617,25 +672,28 @@ func _make_button(text: String, callback: Callable) -> Button:
+ 	return b
+ 
+ func _update_hud() -> void:
+-	if _time_display >= 0:
+-		var t := "%d:%02d" % [_time_display / 60, _time_display % 60]
+-		_timer_label.text = t + ("   |   First to %d" % kill_limit if kill_limit > 0 else "")
+-	else:
+-		_timer_label.text = "First to %d" % kill_limit if kill_limit > 0 else ""
++	# top bar: round + goal (+ round clock)
++	var top := "ROUND %d   |   First to %d" % [maxi(round_number, 1), rounds_to_win]
++	if round_time > 0 and _time_display >= 0 and phase == Phase.FIGHT:
++		top += "   |   %d:%02d" % [_time_display / 60, _time_display % 60]
++	_round_label.text = top
++
++	# scoreboard (rebuilt only when it changes)
++	var bb := _board_bbcode(scores)
++	if bb != _board_cache:
++		_board_cache = bb
++		_board.text = ""
++		_board.append_text(bb)
++
+ 	var me := get_local_player()
+-	_health_bar.visible = me != null
+-	_dash_bar.visible = me != null
+-	_respawn_label.visible = false
+-	if me != null:
+-		_health_bar.value = me.health
+-		_dash_bar.value = me.get_dash_ratio()
+-		if not me.alive and not ended:
+-			_respawn_label.text = "Eliminated - respawning..."
+-			_respawn_label.visible = true
++	var spectating := me != null and not me.alive and not ended and phase in [Phase.FIGHT, Phase.ROUND_END]
++	_respawn_label.visible = spectating
++	if spectating:
++		_respawn_label.text = "Eliminated - spectating (%s to switch)" % ("tap" if touch_mode else "click")
+ 
+ func _leave() -> void:
+ 	Net.leave()
+-	get_tree().change_scene_to_file(Net.MENU_SCENE)
++	Net.go_to_main_menu()
+ 
+ func _build_touch_controls() -> void:
+ 	var layer := CanvasLayer.new()
+@@ -650,6 +708,7 @@ func _build_touch_controls() -> void:
+ 	aim_joystick.modulate = Color(0.8, 0.397978, 0.376471, 1)
+ 	aim_joystick.position = Global.controles_data.aim
+ 	layer.add_child(aim_joystick)
++
+ 	var dash := Button.new()
+ 	dash.text = "DASH"
+ 	dash.custom_minimum_size = Vector2(120, 120)
+@@ -657,3 +716,20 @@ func _build_touch_controls() -> void:
+ 	dash.modulate.a = 0.7
+ 	dash.button_down.connect(func(): _dash_requested = true)
+ 	layer.add_child(dash)
++
++	var reload := Button.new()
++	reload.text = "RELOAD"
++	reload.custom_minimum_size = Vector2(120, 120)
++	reload.position = Global.controles_data.get("ult", Vector2(1141, 375)) - Vector2(60, 60)
++	reload.modulate.a = 0.7
++	reload.button_down.connect(func(): _reload_requested = true)
++	layer.add_child(reload)
++
++	# phones have no Escape key: small pause button
++	var pause_btn := Button.new()
++	pause_btn.text = "II"
++	pause_btn.custom_minimum_size = Vector2(70, 54)
++	pause_btn.position = Vector2(14, 10)
++	pause_btn.modulate.a = 0.7
++	pause_btn.pressed.connect(func(): if not ended: _set_menu(not menu_open))
++	layer.add_child(pause_btn)
+diff --git a/Components/Multiplayer/FFAWorld.tscn b/Components/Multiplayer/FFAWorld.tscn
+index bb47764..5326aed 100644
+--- a/Components/Multiplayer/FFAWorld.tscn
++++ b/Components/Multiplayer/FFAWorld.tscn
+@@ -2,8 +2,5 @@
+ 
+ [ext_resource type="Script" uid="uid://cmxsno7nwqncq" path="res://Components/Multiplayer/FFAWorld.gd" id="1_world"]
+ 
+-[node name="FFAWorld" type="Node2D" unique_id=442654063]
++[node name="FFAWorld" type="Node2D"]
+ script = ExtResource("1_world")
+-
+-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=539911776]
+-polygon = PackedVector2Array(206, 386, 484, 412, 727, 150, 286, 76, 240, 86)
+diff --git a/Components/Multiplayer/Net.gd b/Components/Multiplayer/Net.gd
+index a498c08..e259062 100644
+--- a/Components/Multiplayer/Net.gd
++++ b/Components/Multiplayer/Net.gd
+@@ -9,10 +9,11 @@ signal disconnected_from_host
+ signal all_peers_loaded
+ 
+ const DEFAULT_PORT := 7777
+-const MAX_PLAYERS := 8
++const MAX_PLAYERS := FFAConfig.MAX_PLAYERS
+ const LOBBY_SCENE := "res://Components/Multiplayer/FFALobby.tscn"
+ const WORLD_SCENE := "res://Components/Multiplayer/FFAWorld.tscn"
+-const MENU_SCENE := "res://Components/UI/MainMenu/MainMenu.tscn"
++## Where "leave" goes. The first path that exists is used; if none does, the project's main scene.
++const MENU_SCENES := ["res://MainMenu.tscn", "res://Components/UI/MainMenu/MainMenu.tscn"]
+ 
+ const PALETTE: Array[Color] = [
+ 	Color("#e07a7a"), Color("#6fb7e8"), Color("#8fd68f"), Color("#e8c76f"),
+@@ -22,7 +23,8 @@ const PALETTE: Array[Color] = [
+ ## peer_id -> {"name": String, "color": int}
+ var players: Dictionary = {}
+ var local_name := "Player"
+-var settings := {"kill_limit": 10, "time_limit": 300}
++## Host-chosen match options (defaults come from FFAConfig).
++var settings := {"rounds_to_win": FFAConfig.ROUNDS_TO_WIN, "round_time": FFAConfig.ROUND_TIME_LIMIT}
+ var in_match := false
+ var _loaded: Array[int] = []
+ var _server_world_ready := false
+@@ -92,7 +94,14 @@ func _on_connection_failed() -> void:
+ func _on_server_disconnected() -> void:
+ 	leave()
+ 	disconnected_from_host.emit()
+-	get_tree().change_scene_to_file(MENU_SCENE)
++	go_to_main_menu()
++
++func go_to_main_menu() -> void:
++	for path in MENU_SCENES:
++		if ResourceLoader.exists(path):
++			get_tree().change_scene_to_file(path)
++			return
++	get_tree().change_scene_to_file(str(ProjectSettings.get_setting("application/run/main_scene")))
+ 
+ func _on_peer_disconnected(id: int) -> void:
+ 	if not multiplayer.is_server():
+diff --git a/project.godot b/project.godot
+index 3993198..d22ca93 100644
+--- a/project.godot
++++ b/project.godot
+@@ -140,6 +140,12 @@ attack_type={
+ ]
+ }
+ 
++reload={
++"deadzone": 0.5,
++"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":82,"key_label":0,"unicode":114,"location":0,"echo":false,"script":null)
++]
++}
++
+ [input_devices]
+ 
+ pointing/emulate_touch_from_mouse=true
