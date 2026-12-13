@@ -12,18 +12,40 @@ var _target: Node2D
 var _spectate_id := -1
 var _snap := true
 var _shake := 0.0
+var _base_zoom := 1.0
+var _aim_t := 0.0        # 0 = normal view, 1 = full aim mode
+var _aim_e := 0.0        # smoothed _aim_t
+var _limit_margin := -1.0
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
-	var z := FFAConfig.CAMERA_ZOOM_MOBILE if OS.has_feature("mobile") else FFAConfig.CAMERA_ZOOM
+	var z := FFAConfig.CAMERA_ZOOM_MOBILE if FFAConfig.is_touch_device() else FFAConfig.CAMERA_ZOOM
+	_base_zoom = z
 	zoom = Vector2(z, z)
 	position_smoothing_enabled = false
-	var rect := FFAConfig.map_rect().grow(FFAConfig.CAMERA_EDGE_MARGIN)
+	_apply_limits(FFAConfig.CAMERA_EDGE_MARGIN)
+
+func _apply_limits(margin: float) -> void:
+	if is_equal_approx(margin, _limit_margin):
+		return
+	_limit_margin = margin
+	var rect := FFAConfig.map_rect().grow(margin)
 	limit_left = int(rect.position.x)
 	limit_top = int(rect.position.y)
 	limit_right = int(rect.end.x)
 	limit_bottom = int(rect.end.y)
+
+## Hold the aim button (right mouse): zoom out and lean the camera toward the mouse.
+func _update_aim(delta: float) -> void:
+	var me := world.get_local_player() if world != null else null
+	var aim_input := Input.is_action_pressed("ffa_aim") or world.touch_aim_active   # right mouse hold / touch toggle
+	var aiming := me != null and me.alive and _target == me and not world.menu_open and aim_input
+	_aim_t = move_toward(_aim_t, 1.0 if aiming else 0.0, delta * FFAConfig.CAMERA_AIM_BLEND_SPEED)
+	_aim_e = _aim_t * _aim_t * (3.0 - 2.0 * _aim_t)   # smoothstep
+	var z := lerpf(_base_zoom, _base_zoom * FFAConfig.CAMERA_AIM_ZOOM_MULT, _aim_e)
+	zoom = Vector2(z, z)
+	_apply_limits(FFAConfig.CAMERA_EDGE_MARGIN + FFAConfig.CAMERA_AIM_EDGE_MARGIN * _aim_e)
 
 ## Jump to the target next frame instead of gliding (used at round start).
 func snap() -> void:
@@ -34,6 +56,7 @@ func apply_shake(strength: float = 20.0) -> void:
 
 func _process(delta: float) -> void:
 	_target = _pick_target()
+	_update_aim(delta)
 	if _target != null:
 		var desired := _target.global_position + _look_ahead()
 		if _snap:
@@ -92,7 +115,10 @@ func _look_ahead() -> Vector2:
 		return Vector2.ZERO
 	if world.touch_mode:
 		if world.aim_joystick != null and world.aim_joystick.is_pressing:
-			return world.aim_joystick.pos_vector.limit_length(1.0) * FFAConfig.CAMERA_LOOK_AHEAD_MAX
+			var reach := lerpf(FFAConfig.CAMERA_LOOK_AHEAD_MAX, FFAConfig.CAMERA_AIM_LOOK_AHEAD_MAX, _aim_e)
+			return world.aim_joystick.pos_vector.limit_length(1.0) * reach
 		return Vector2.ZERO
 	var from_center := get_global_mouse_position() - get_screen_center_position()
-	return (from_center * FFAConfig.CAMERA_LOOK_AHEAD_FACTOR).limit_length(FFAConfig.CAMERA_LOOK_AHEAD_MAX)
+	var factor := lerpf(FFAConfig.CAMERA_LOOK_AHEAD_FACTOR, FFAConfig.CAMERA_AIM_LOOK_AHEAD_FACTOR, _aim_e)
+	var max_len := lerpf(FFAConfig.CAMERA_LOOK_AHEAD_MAX, FFAConfig.CAMERA_AIM_LOOK_AHEAD_MAX, _aim_e)
+	return (from_center * factor).limit_length(max_len)

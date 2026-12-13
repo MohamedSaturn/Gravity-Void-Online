@@ -1,3 +1,6 @@
+SubViewport
+SubViewportContainer
+CanvasLayer
 Polygon2D
 AnimationPlayer
 CollisionPolygon2D
@@ -6,9 +9,7 @@ TextureRect
 Sprite2D
 ColorRect
 Label
-CanvasLayer
 Control
 CollisionShape2D
 Area2D
 HSlider
-MarginContainer

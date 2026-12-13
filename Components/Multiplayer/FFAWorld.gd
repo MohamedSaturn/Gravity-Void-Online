@@ -16,6 +16,9 @@ const NUM_POPUP := preload("res://Components/UI/MyWorldUI/NumPopup.tscn")
 const JOYSTICK := preload("res://Components/JoyStick/joystick.tscn")
 const GAME_THEME := preload("res://Assets/Res/GameTheme.tres")
 const SFX_SHOOT := preload("res://Assets/Sounds/Shoot25.wav")
+const EXPLOSION_SCENE := preload("res://Components/Explosions/Explosion.tscn")
+const SFX_BOOM := preload("res://Assets/Sounds/Boom.wav")
+const FRAGMENT_SCENE := preload("res://Components/Multiplayer/FFAUltimateFragment.tscn")
 
 enum Phase { WAITING, COUNTDOWN, FIGHT, ROUND_END, MATCH_END }
 
@@ -37,7 +40,12 @@ var players_node: Node2D
 var bullets_node: Node2D
 var spawner: MultiplayerSpawner
 var camera: FFACamera
+var tween_manager: TweenManager   # shoot_tween() recoil from the original game
 var move_joystick: Joystick
+var touch_aim_active := false   # aim mode toggled by the touch button
+var _dash_btn: FFATouchButton
+var _reload_btn: FFATouchButton
+var _aim_btn: FFATouchButton
 var aim_joystick: Joystick
 
 # server-only
@@ -52,24 +60,28 @@ var _reload_requested := false
 var _board_cache := ""
 var _banner_tween: Tween
 
+# ultimate fragment
+var _ult_countdown := -1.0     # server: seconds until the next fragment (-1 = none scheduled)
+var _fragment_alive := false   # server: a fragment is currently waiting to be taken
+var _fragment: FFAUltimateFragment
+var _frag_code := -1           # all peers: -1 hidden, -2 fragment on the map, >= 0 seconds until it drops
+var _last_frag_sent := -99     # server: last value sent
+
 # HUD
 var _round_label: Label
+var _frag_label: Label
 var _banner: Label
 var _respawn_label: Label
 var _board: RichTextLabel
 var _feed: VBoxContainer
-var _menu_panel: PanelContainer
-var _results_panel: PanelContainer
-var _results_title: Label
-var _results_board: RichTextLabel
-var _results_host_box: HBoxContainer
-var _results_wait: Label
+var _pause_menu: FFAPauseMenu
+var _results: FFAResultsPanel
 
 # ------------------------------------------------------------------ setup
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
-	touch_mode = OS.has_feature("mobile")
+	touch_mode = FFAConfig.is_touch_device()
 	_ensure_input_actions()
 	# Allows pressing F6 on this scene in the editor for a quick solo test.
 	if not Net.is_online():
@@ -77,6 +89,10 @@ func _ready() -> void:
 		Net.in_match = true
 	rounds_to_win = maxi(int(Net.settings.get("rounds_to_win", FFAConfig.ROUNDS_TO_WIN)), 1)
 	round_time = maxi(int(Net.settings.get("round_time", FFAConfig.ROUND_TIME_LIMIT)), 0)
+
+	tween_manager = TweenManager.new()
+	tween_manager.name = "TweenManager"
+	add_child(tween_manager)
 
 	_build_environment()
 	_build_camera()
@@ -93,12 +109,27 @@ func _ready() -> void:
 
 ## The "reload" action is also added to project.godot; this is only a safety net.
 func _ensure_input_actions() -> void:
-	if InputMap.has_action("reload"):
+	# FFA has its own dash / aim actions so the single-player controls (gadget = right click / G)
+	# stay untouched.
+	_ensure_key_action("reload", KEY_R)
+	_ensure_key_action("ffa_dash", KEY_SPACE)
+	_ensure_mouse_action("ffa_aim", MOUSE_BUTTON_RIGHT)
+
+func _ensure_key_action(action: String, key: Key) -> void:
+	if InputMap.has_action(action):
 		return
-	InputMap.add_action("reload")
+	InputMap.add_action(action)
 	var ev := InputEventKey.new()
-	ev.physical_keycode = KEY_R
-	InputMap.action_add_event("reload", ev)
+	ev.physical_keycode = key
+	InputMap.action_add_event(action, ev)
+
+func _ensure_mouse_action(action: String, button: MouseButton) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action)
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action, ev)
 
 func _build_environment() -> void:
 	var env := Environment.new()
@@ -150,7 +181,6 @@ func _build_arena() -> void:
 
 	for p in FFAConfig.PILLARS:
 		_add_pillar(p[0], p[1])
-	queue_redraw()
 
 func _add_wall(rect: Rect2) -> StaticBody2D:
 	var body := StaticBody2D.new()
@@ -174,24 +204,6 @@ func _add_pillar(center: Vector2, size: Vector2) -> void:
 	fill.color = Color(0.16, 0.19, 0.38)
 	fill.z_index = -5
 	body.add_child(fill)
-	var outline := Line2D.new()
-	outline.points = pts
-	outline.closed = true
-	outline.width = 5.0
-	outline.default_color = FFAConfig.glow(Color(0.42, 0.47, 0.95, 0.8), 1.5)
-	outline.z_index = -4
-	body.add_child(outline)
-
-func _draw() -> void:
-	var grid := Color(1, 1, 1, 0.035)
-	var cells := maxi(roundi(arena.size.x / 200.0), 1)
-	var step := arena.size.x / cells
-	for i in cells + 1:
-		var x := arena.position.x + step * i
-		var y := arena.position.y + step * i
-		draw_line(Vector2(x, arena.position.y), Vector2(x, arena.end.y), grid, 2.0)
-		draw_line(Vector2(arena.position.x, y), Vector2(arena.end.x, y), grid, 2.0)
-	draw_rect(arena, FFAConfig.glow(Color(0.45, 0.5, 1.0, 0.85), 1.5), false, 6.0)
 
 func _build_networking() -> void:
 	players_node = Node2D.new()
@@ -254,7 +266,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _set_menu(open: bool) -> void:
 	menu_open = open
-	_menu_panel.visible = open
+	if open:
+		_pause_menu.open("Round %d   |   First to %d" % [maxi(round_number, 1), rounds_to_win])
+	else:
+		_pause_menu.close()
 
 # ------------------------------------------------------------------ effects
 
@@ -287,31 +302,45 @@ func shake(strength: float) -> void:
 
 # ------------------------------------------------------------------ bullets
 
-func spawn_bullet(owner_id: int, pos: Vector2, dir: Vector2) -> void:
+func spawn_bullet(owner_id: int, pos: Vector2, dir: Vector2, ult: bool = false, fx: bool = true) -> void:
 	var b: FFABullet = BULLET_SCENE.instantiate()
 	b.owner_id = owner_id
 	b.position = pos
 	b.direction = dir
 	b.color = Net.get_player_color(owner_id)
+	var shooter_stats: Dictionary = FFACharacters.stats(Net.get_player_character(owner_id))
+	b.world = self
+	b.damage = shooter_stats["damage"]
+	b.speed = FFAConfig.BULLET_SPEED * float(shooter_stats["bullet_speed_mult"])
+	b.life = FFAConfig.BULLET_RANGE * float(shooter_stats["range_mult"]) / b.speed   # faster bullets still travel the same distance
+	b.damage_far = float(shooter_stats["damage_far"])
+	b.base_mult = float(shooter_stats["bullet_scale_mult"])
+	b.ult = ult
+	b.ult_type = shooter_stats["ult_type"] if ult else ""
+	b.scale_mult = float(shooter_stats["ult_bullet_scale"]) if ult else 1.0
 	b.impacted.connect(_on_bullet_impact)
 	bullets_node.add_child(b)
+	var shooter := get_player(owner_id)
+	if shooter != null and fx:
+		tween_manager.shoot_tween(shooter.body)   # recoil: kick back along the aim + squash (once per shot)
 	var sp: CPUParticles2D = SHOOT_PART.instantiate()
 	sp.position = pos
 	sp.modulate = b.color
 	add_child(sp)
 	sp.emitting = true
 	get_tree().create_timer(2.0).timeout.connect(sp.queue_free)
-	play_sfx(SFX_SHOOT, -14.0)
+	if fx:
+		play_sfx(SFX_SHOOT, -14.0)
 
 func _on_bullet_impact(pos: Vector2, color: Color) -> void:
 	burst(pos, color, 4, 0.45)
 
 @rpc("authority", "call_local", "reliable")
-func broadcast_bullet(owner_id: int, pos: Vector2, dir: Vector2) -> void:
+func broadcast_bullet(owner_id: int, pos: Vector2, dir: Vector2, ult: bool, fx: bool) -> void:
 	# The shooter's own client already showed this shot immediately.
 	if owner_id == multiplayer.get_unique_id() and not multiplayer.is_server():
 		return
-	spawn_bullet(owner_id, pos, dir)
+	spawn_bullet(owner_id, pos, dir, ult, fx)
 
 # ------------------------------------------------------------------ match flow (server)
 
@@ -353,6 +382,7 @@ func _start_round(reset_players: bool) -> void:
 			var p := get_player(id)
 			if p != null:
 				p.reset_for_round.rpc(spots[id])
+	_clear_fragment()
 	_new_round.rpc(round_number)
 	_set_phase.rpc(Phase.COUNTDOWN)
 	_show_banner.rpc("ROUND %d" % round_number, FFAConfig.ROUND_INTRO_TIME, Color.WHITE, 110)
@@ -368,6 +398,7 @@ func _start_round(reset_players: bool) -> void:
 	_last_time_sent = -1
 	_sync_time.rpc(round_time if round_time > 0 else -1)
 	_show_banner.rpc("FIGHT!", 1.0, Color.WHITE, 150)
+	_ult_countdown = FFAConfig.ULT_FIRST_SPAWN_DELAY   # first fragment comes later
 	_set_phase.rpc(Phase.FIGHT)
 	_check_round_end()   # covers someone leaving during the countdown
 
@@ -396,6 +427,7 @@ func _end_round(winner: int) -> void:
 	if ended or _round_over:
 		return
 	_round_over = true
+	_clear_fragment()
 	_set_phase.rpc(Phase.ROUND_END)
 	if winner != -1 and scores.has(winner):
 		scores[winner]["wins"] = int(scores[winner]["wins"]) + 1
@@ -437,6 +469,20 @@ func _on_peer_left(id: int) -> void:
 	_check_round_end()
 
 func _process(delta: float) -> void:
+	if multiplayer.is_server() and phase == Phase.FIGHT and not _round_over and _ult_countdown >= 0.0:
+		_ult_countdown -= delta
+		if _ult_countdown <= 0.0:
+			_spawn_fragment()
+	if multiplayer.is_server():
+		var code := -1
+		if phase == Phase.FIGHT and not _round_over:
+			if _fragment_alive:
+				code = -2
+			elif _ult_countdown >= 0.0:
+				code = ceili(_ult_countdown)
+		if code != _last_frag_sent:
+			_last_frag_sent = code
+			_sync_frag_timer.rpc(code)
 	if multiplayer.is_server() and phase == Phase.FIGHT and not _round_over and round_time > 0:
 		_time_left -= delta
 		var secs := int(ceil(maxf(_time_left, 0.0)))
@@ -447,7 +493,92 @@ func _process(delta: float) -> void:
 			_end_round(-1)
 	_update_hud()
 
+# ------------------------------------------------------------------ ultimate fragment (server)
+
+func _spawn_fragment() -> void:
+	_ult_countdown = -1.0
+	_fragment_alive = true
+	_show_fragment.rpc(FFAConfig.ULT_SPAWN_POSITION)
+	_show_banner.rpc("Fragment Dropped!", 1.8, Color(0.78, 0.68, 1.0), 56)
+
+## Called by the fragment (server only) when a living player touches it.
+func server_ultimate_taken(p: FFAPlayer) -> void:
+	if not _fragment_alive or phase != Phase.FIGHT or _round_over or not p.alive:
+		return
+	_fragment_alive = false
+	_hide_fragment.rpc(p.peer_id)
+	p.activate_ultimate.rpc(float(p.stats["ult_duration"]))
+	_announce_ult.rpc(p.peer_id)
+	_ult_countdown = FFAConfig.ULT_RESPAWN_DELAY   # next fragment, counted from the pickup
+
+## Explosive ultimate (server): damage every living player near the blast. The damage
+## falls off linearly from explosion_damage_max at the centre to explosion_damage_min
+## at the edge of the radius. The effect itself uses Explosion.tscn.
+func server_explode(pos: Vector2, owner_id: int) -> void:
+	if ended or _round_over or phase != Phase.FIGHT:
+		return
+	var st: Dictionary = FFACharacters.stats(Net.get_player_character(owner_id))
+	var radius: float = st["explosion_radius"]
+	_show_explosion.rpc(pos, owner_id, radius)
+	for p in get_alive_players():
+		if p.peer_id == owner_id and not st["explosion_hurts_owner"]:
+			continue
+		var d := p.global_position.distance_to(pos)
+		if d > radius + FFAConfig.PLAYER_RADIUS:
+			continue
+		var t := clampf(d / radius, 0.0, 1.0)
+		var dmg := roundi(lerpf(float(st["explosion_damage_max"]), float(st["explosion_damage_min"]), t))
+		if p.alive:
+			p.server_take_damage(dmg, owner_id)
+
+func _clear_fragment() -> void:
+	_fragment_alive = false
+	_ult_countdown = -1.0
+	_hide_fragment.rpc(-1)
+
 # ------------------------------------------------------------------ match flow (RPCs)
+
+@rpc("authority", "call_local", "reliable")
+func _sync_frag_timer(code: int) -> void:
+	_frag_code = code
+
+@rpc("authority", "call_local", "reliable")
+func _show_explosion(pos: Vector2, owner_id: int, radius: float) -> void:
+	var e := EXPLOSION_SCENE.instantiate() as Area2D
+	e.collision_layer = 0   # visual only: Explosion.tscn's own damage code is for single-player
+	e.collision_mask = 0
+	e.position = pos
+	e.scale = Vector2.ONE * (radius / 144.293)
+	e.modulate = Net.get_player_color(owner_id).lightened(0.25)
+	add_child(e)
+	play_sfx(SFX_BOOM, -6.0)
+	var me := get_local_player()
+	if me != null and me.alive:
+		shake(clampf(36.0 * (1.0 - me.global_position.distance_to(pos) / 700.0), 0.0, 36.0))
+
+@rpc("authority", "call_local", "reliable")
+func _show_fragment(pos: Vector2) -> void:
+	if is_instance_valid(_fragment):
+		_fragment.queue_free()
+	_fragment = FRAGMENT_SCENE.instantiate()
+	_fragment.world = self
+	_fragment.position = pos
+	add_child(_fragment)
+
+## taker = -1: just remove it (round change). Otherwise play the pickup animation.
+@rpc("authority", "call_local", "reliable")
+func _hide_fragment(taker: int) -> void:
+	if not is_instance_valid(_fragment):
+		return
+	if taker == -1:
+		_fragment.queue_free()
+	else:
+		_fragment.collect()
+	_fragment = null
+
+@rpc("authority", "call_local", "reliable")
+func _announce_ult(taker: int) -> void:
+	_push_feed("%s [color=#d4c2ff]took the ULTIMATE![/color]" % _colored_name(taker))
 
 @rpc("authority", "call_local", "reliable")
 func _sync_scores(data: Dictionary) -> void:
@@ -466,6 +597,9 @@ func _set_phase(value: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _new_round(n: int) -> void:
 	round_number = n
+	touch_aim_active = false
+	if _aim_btn != null:
+		_aim_btn.active = false
 	for b in bullets_node.get_children():
 		b.queue_free()
 
@@ -488,16 +622,19 @@ func _show_banner(text: String, seconds: float, tint: Color, font_size: int) -> 
 
 @rpc("authority", "call_local", "reliable")
 func _announce_kill(killer: int, victim: int) -> void:
+	if killer == victim:
+		_push_feed("%s [color=#aaaaaa]self-destructed[/color]" % _colored_name(victim))
+	else:
+		_push_feed("%s [color=#aaaaaa]eliminated[/color] %s" % [_colored_name(killer), _colored_name(victim)])
+
+func _push_feed(bbcode: String) -> void:
 	var line := RichTextLabel.new()
 	line.bbcode_enabled = true
 	line.fit_content = true
 	line.scroll_active = false
 	line.custom_minimum_size = Vector2(380, 0)
 	line.add_theme_font_size_override("normal_font_size", 24)
-	if killer == victim:
-		line.append_text("%s [color=#aaaaaa]self-destructed[/color]" % _colored_name(victim))
-	else:
-		line.append_text("%s [color=#aaaaaa]eliminated[/color] %s" % [_colored_name(killer), _colored_name(victim)])
+	line.append_text(bbcode)
 	_feed.add_child(line)
 	while _feed.get_child_count() > 5:
 		var old := _feed.get_child(0)
@@ -517,17 +654,7 @@ func _end_match(winner: int, data: Dictionary) -> void:
 	scores = data
 	_set_menu(false)
 	_banner.hide()
-	if winner == -1:
-		_results_title.text = "DRAW"
-		_results_title.remove_theme_color_override("font_color")
-	else:
-		_results_title.text = "%s WINS THE GAME!" % Net.get_player_name(winner).to_upper()
-		_results_title.add_theme_color_override("font_color", Net.get_player_color(winner).lightened(0.3))
-	_results_board.text = ""
-	_results_board.append_text(_board_bbcode(scores, false))
-	_results_host_box.visible = multiplayer.is_server()
-	_results_wait.visible = not multiplayer.is_server()
-	_results_panel.show()
+	_results.show_results(winner, data, rounds_to_win, multiplayer.get_unique_id(), multiplayer.is_server())
 
 # ------------------------------------------------------------------ HUD
 
@@ -576,6 +703,16 @@ func _build_hud() -> void:
 	_round_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_round_label.offset_top = 10
 
+	_frag_label = _make_label(26)
+	_frag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_frag_label.add_theme_color_override("font_color", Color(0.78, 0.68, 1.0))
+	_frag_label.hide()
+	root.add_child(_frag_label)
+	_frag_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_frag_label.custom_minimum_size = Vector2(600, 0)
+	_frag_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_frag_label.offset_top = 52
+
 	_banner = _make_label(130)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -617,59 +754,16 @@ func _build_hud() -> void:
 	_feed.offset_left = 14
 	_feed.offset_top = 76
 
-	_menu_panel = _make_panel(root)
-	var mv := _menu_panel.get_child(0) as VBoxContainer
-	mv.add_child(_title_label("Paused menu"))
-	mv.add_child(_make_button("Resume", func(): _set_menu(false)))
-	mv.add_child(_make_button("Leave match", _leave))
+	_pause_menu = FFAPauseMenu.new()
+	root.add_child(_pause_menu)
+	_pause_menu.resume_pressed.connect(func() -> void: _set_menu(false))
+	_pause_menu.leave_pressed.connect(_leave)
 
-	_results_panel = _make_panel(root)
-	var rv := _results_panel.get_child(0) as VBoxContainer
-	_results_title = _title_label("")
-	rv.add_child(_results_title)
-	_results_board = RichTextLabel.new()
-	_results_board.bbcode_enabled = true
-	_results_board.fit_content = true
-	_results_board.scroll_active = false
-	_results_board.custom_minimum_size = Vector2(520, 0)
-	_results_board.add_theme_font_size_override("normal_font_size", 26)
-	rv.add_child(_results_board)
-	_results_host_box = HBoxContainer.new()
-	_results_host_box.add_theme_constant_override("separation", 12)
-	_results_host_box.add_child(_make_button("Rematch", Net.start_match))
-	_results_host_box.add_child(_make_button("Back to lobby", Net.return_to_lobby))
-	rv.add_child(_results_host_box)
-	_results_wait = _make_label(24)
-	_results_wait.text = "Waiting for the host..."
-	_results_wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rv.add_child(_results_wait)
-	rv.add_child(_make_button("Leave", _leave))
-
-func _make_panel(root: Control) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.hide()
-	root.add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var margin_box := VBoxContainer.new()
-	margin_box.add_theme_constant_override("separation", 14)
-	panel.add_child(margin_box)
-	return panel
-
-func _title_label(text: String) -> Label:
-	var l := _make_label(48)
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-func _make_button(text: String, callback: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(220, 56)
-	b.add_theme_font_size_override("font_size", 28)
-	b.pressed.connect(callback)
-	return b
+	_results = FFAResultsPanel.new()
+	root.add_child(_results)
+	_results.rematch_pressed.connect(Net.start_match)
+	_results.lobby_pressed.connect(Net.return_to_lobby)
+	_results.leave_pressed.connect(_leave)
 
 func _update_hud() -> void:
 	# top bar: round + goal (+ round clock)
@@ -677,6 +771,12 @@ func _update_hud() -> void:
 	if round_time > 0 and _time_display >= 0 and phase == Phase.FIGHT:
 		top += "   |   %d:%02d" % [_time_display / 60, _time_display % 60]
 	_round_label.text = top
+
+	# fragment timer
+	var show_frag := phase == Phase.FIGHT and _frag_code != -1 and not ended
+	_frag_label.visible = show_frag
+	if show_frag:
+		_frag_label.text = "Fragment on the map!" if _frag_code == -2 else "Next fragment in %ds" % _frag_code
 
 	# scoreboard (rebuilt only when it changes)
 	var bb := _board_bbcode(scores)
@@ -686,6 +786,10 @@ func _update_hud() -> void:
 		_board.append_text(bb)
 
 	var me := get_local_player()
+	if touch_mode and _dash_btn != null:
+		var alive_me := me != null and me.alive
+		_dash_btn.progress = me.get_dash_ratio() if alive_me else 1.0
+		_reload_btn.progress = me.get_reload_ratio() if alive_me else 1.0
 	var spectating := me != null and not me.alive and not ended and phase in [Phase.FIGHT, Phase.ROUND_END]
 	_respawn_label.visible = spectating
 	if spectating:
@@ -693,7 +797,7 @@ func _update_hud() -> void:
 
 func _leave() -> void:
 	Net.leave()
-	get_tree().change_scene_to_file(Net.MENU_SCENE)
+	Net.go_to_main_menu()
 
 func _build_touch_controls() -> void:
 	var layer := CanvasLayer.new()
@@ -709,27 +813,25 @@ func _build_touch_controls() -> void:
 	aim_joystick.position = Global.controles_data.aim
 	layer.add_child(aim_joystick)
 
-	var dash := Button.new()
-	dash.text = "DASH"
-	dash.custom_minimum_size = Vector2(120, 120)
-	dash.position = Global.controles_data.dash - Vector2(60, 60)
-	dash.modulate.a = 0.7
-	dash.button_down.connect(func(): _dash_requested = true)
-	layer.add_child(dash)
+	var opacity := float(Global.controles_data.get("opacity", 1.0))
+	# dash / reload / aim on the right, pause in the top-left corner
+	_dash_btn = _make_touch_button(layer, FFATouchButton.Icon.DASH, Global.controles_data.dash, 120.0, opacity)
+	_dash_btn.pressed.connect(func() -> void: _dash_requested = true)
+	_reload_btn = _make_touch_button(layer, FFATouchButton.Icon.RELOAD, Global.controles_data.get("ult", Vector2(1141, 375)), 120.0, opacity)
+	_reload_btn.pressed.connect(func() -> void: _reload_requested = true)
+	_aim_btn = _make_touch_button(layer, FFATouchButton.Icon.AIM, Vector2(1130, 245), 120.0, opacity)
+	_aim_btn.toggle_mode = true   # tap = aim mode on, tap again = off (a hold would need a third finger)
+	_aim_btn.toggled.connect(func(on: bool) -> void: touch_aim_active = on)
+	var pause_btn := _make_touch_button(layer, FFATouchButton.Icon.PAUSE, Vector2(46, 42), 64.0, opacity)
+	pause_btn.pressed.connect(func() -> void: if not ended: _set_menu(not menu_open))
 
-	var reload := Button.new()
-	reload.text = "RELOAD"
-	reload.custom_minimum_size = Vector2(120, 120)
-	reload.position = Global.controles_data.get("ult", Vector2(1141, 375)) - Vector2(60, 60)
-	reload.modulate.a = 0.7
-	reload.button_down.connect(func(): _reload_requested = true)
-	layer.add_child(reload)
-
-	# phones have no Escape key: small pause button
-	var pause_btn := Button.new()
-	pause_btn.text = "II"
-	pause_btn.custom_minimum_size = Vector2(70, 54)
-	pause_btn.position = Vector2(14, 10)
-	pause_btn.modulate.a = 0.7
-	pause_btn.pressed.connect(func(): if not ended: _set_menu(not menu_open))
-	layer.add_child(pause_btn)
+func _make_touch_button(layer: CanvasLayer, icon: FFATouchButton.Icon, center: Vector2, diameter: float, opacity: float) -> FFATouchButton:
+	var b := FFATouchButton.new()
+	b.icon = icon
+	b.world = self
+	b.custom_minimum_size = Vector2(diameter, diameter)
+	b.size = Vector2(diameter, diameter)
+	b.position = center - Vector2(diameter, diameter) / 2.0
+	b.modulate.a = opacity
+	layer.add_child(b)
+	return b

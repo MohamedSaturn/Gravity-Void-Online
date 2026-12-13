@@ -1,6 +1,286 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Components/Multiplayer/FFAPlayer.gd" id="1_player"]
+[ext_resource type="Texture2D" uid="uid://ci4og3ddlk7uk" path="res://Assets/Sprites/triangle.png" id="2_tri"]
+
+[sub_resource type="Curve" id="Curve_ult"]
+_limits = [-360.0, 360.0, 0.0, 1.0]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_ult"]
+offsets = PackedFloat32Array(0, 0.40053764, 1)
+colors = PackedColorArray(0.76, 0.76, 0.76, 1, 1, 1, 1, 1, 0.0851, 0.10442, 0.23, 0)
+
+[sub_resource type="Animation" id="Animation_fire_loop"]
+resource_name = "fire_loop"
+length = 0.3
+loop_mode = 1
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.3),
+"transitions": PackedFloat32Array(2.82843, 0.450625, 2.82843),
+"update": 0,
+"values": [Vector2(0.65, 0.65), Vector2(0.52, 0.8125), Vector2(0.65, 0.65)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.3),
+"transitions": PackedFloat32Array(0.554785, 1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(0, -6.5), Vector2(0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fire"]
+_data = {
+&"fire_loop": SubResource("Animation_fire_loop")
+}
+
+[sub_resource type="Animation" id="Animation_ult_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("UltimateFire:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("UltimateFire:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0.65, 0.65)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/Body/Heart:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/Body/Heart:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("UltParticles:emitting")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="Animation" id="Animation_ult_on"]
+resource_name = "activate_ultimate"
+length = 0.25
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("UltimateFire:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(0.63728, 1),
+"update": 0,
+"values": [Vector2(0.0975, 0.52), Vector2(0.65, 0.65)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("UltimateFire:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(0.392292, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Visual/Body/Heart:visible")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [true]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/Body/Heart:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("UltParticles:emitting")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 1,
+"values": [false, true]
+}
+
+[sub_resource type="Animation" id="Animation_ult_off"]
+resource_name = "end_ultimate"
+length = 0.25
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("UltimateFire:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Visual/Body/Heart:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("UltParticles:emitting")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Visual/Body/Heart:visible")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0.25),
+"transitions": PackedFloat32Array(1),
+"update": 1,
+"values": [false]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_ult"]
+_data = {
+&"RESET": SubResource("Animation_ult_reset"),
+&"activate_ultimate": SubResource("Animation_ult_on"),
+&"end_ultimate": SubResource("Animation_ult_off")
+}
+
+[sub_resource type="Animation" id="Animation_dash"]
+resource_name = "start_dash"
+length = 0.25
+step = 0.02
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("DashEffect:polygon")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(0.615573, 1),
+"update": 0,
+"values": [PackedVector2Array(0, -48, 56, 0, 0, 48, -50, 0), PackedVector2Array(0, -48, 56, 0, 0, 48, -190, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("DashEffect:visible")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [true, false]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("DashEffect:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.04, 0.25),
+"transitions": PackedFloat32Array(0.63728, 1.6818, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0.839216), Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_dash"]
+_data = {
+&"start_dash": SubResource("Animation_dash")
+}
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_ffa"]
 radius = 24.0
@@ -14,24 +294,91 @@ script = ExtResource("1_player")
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_ffa")
 
+[node name="UltimateFire" type="Node2D" parent="."]
+modulate = Color(1, 1, 1, 0)
+scale = Vector2(0.65, 0.65)
+
+[node name="Polygon2D" type="Polygon2D" parent="UltimateFire"]
+position = Vector2(-16, 44)
+color = Color(0.139195, 0.109857, 0.361328, 0.815686)
+polygon = PackedVector2Array(96, 0, 104, -64, 88, -56, 80, -128, 64, -108, 16, -212, -32, -108, -48, -128, -56, -56, -72, -64, -64, 0, 16, 32)
+
+[node name="Polygon2D2" type="Polygon2D" parent="UltimateFire"]
+position = Vector2(-16, 36)
+color = Color(0.281904, 0.236332, 0.626953, 0.411765)
+polygon = PackedVector2Array(80, -8, 64, -68, 48, -56, 16, -132, -16, -56, -32, -68, -48, -8, 16, 20)
+
+[node name="FireAnimator" type="AnimationPlayer" parent="UltimateFire"]
+libraries/ = SubResource("AnimationLibrary_fire")
+
 [node name="Visual" type="Node2D" parent="."]
+
+[node name="Body" type="Node2D" parent="Visual"]
 scale = Vector2(1.1, 1.1)
 
-[node name="Back" type="Polygon2D" parent="Visual"]
+[node name="Back" type="Polygon2D" parent="Visual/Body"]
 z_index = 1
 position = Vector2(-9.63, 0)
 scale = Vector2(0.78, 0.62)
 polygon = PackedVector2Array(-19.03, -26.92, 4.41, -8.08, 4.41, 8.08, -19.03, 26.92)
 
-[node name="Core" type="Polygon2D" parent="Visual"]
+[node name="Core" type="Polygon2D" parent="Visual/Body"]
 z_index = 2
 polygon = PackedVector2Array(-16, -19, -6.18, -23.33, 22.03, 0, -6.18, 23.33, -16, 19)
 
+[node name="Heart" type="Polygon2D" parent="Visual/Body"]
+visible = false
+z_index = 2
+position = Vector2(8.68846, 0)
+scale = Vector2(0.782184, 0.619048)
+color = Color(0.287994, 0.192838, 0.66862, 1)
+polygon = PackedVector2Array(2.14021, 0, -10.6445, 12.1154, -23.4292, 0, -10.6445, -12.1154)
+
+[node name="attack_type_visible" type="Node2D" parent="Visual/Body"]
+
+[node name="RangeSprite" type="Polygon2D" parent="Visual/Body/attack_type_visible"]
+z_index = 1
+position = Vector2(30.4833, 0.641026)
+scale = Vector2(0.782184, 0.619048)
+polygon = PackedVector2Array(-25.5754, -33.3286, 14.8912, -1.0355, -25.5754, 31.2576, -40.4755, -1.0355)
+
+[node name="DashEffect" type="Polygon2D" parent="."]
+visible = false
+scale = Vector2(1.03, 1.03)
+color = Color(0.6894, 0.666, 0.9, 0.298039)
+polygon = PackedVector2Array(0, -48, 56, 0, 0, 48, -90, 0)
+
+[node name="DashAnimation" type="AnimationPlayer" parent="DashEffect"]
+root_node = NodePath("../..")
+libraries/ = SubResource("AnimationLibrary_dash")
+
+[node name="UltParticles" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 3
+texture = ExtResource("2_tri")
+speed_scale = 2.5
+randomness = 1.0
+fixed_fps = 30
+draw_order = 1
+spread = 180.0
+gravity = Vector2(0, -100)
+initial_velocity_min = 90.0
+initial_velocity_max = 160.0
+angular_velocity_min = 30.0
+angular_velocity_max = 120.0
+angle_curve = SubResource("Curve_ult")
+scale_amount_min = 0.1
+scale_amount_max = 0.18
+color_ramp = SubResource("Gradient_ult")
+
+[node name="UltAnimator" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("AnimationLibrary_ult")
+
 [node name="NameLabel" type="Label" parent="."]
 offset_left = -100.0
-offset_top = -100.0
+offset_top = -154.0
 offset_right = 100.0
-offset_bottom = -60.0
+offset_bottom = -114.0
 theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 vertical_alignment = 1

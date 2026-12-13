@@ -1,49 +1,109 @@
 [gd_scene format=3 uid="uid://bmrc5tg2dd2ca"]
 
-[ext_resource type="Texture2D" uid="uid://ci4og3ddlk7uk" path="res://Assets/Sprites/triangle.png" id="1_j8a3j"]
+[sub_resource type="Animation" id="Animation_u6u5l"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("3:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("2:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("3:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1.1, 1.1)]
+}
 
-[sub_resource type="Curve" id="Curve_uboij"]
-_limits = [-360.0, 360.0, 0.0, 1.0]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
-point_count = 2
+[sub_resource type="Animation" id="Animation_j8a3j"]
+resource_name = "def"
+length = 10.0
+loop_mode = 2
+step = 0.25
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("3:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5, 1, 1.5, 2, 2.5, 3),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0, 0), Vector2(1, 0), Vector2(1, 0), Vector2(0, 0), Vector2(-1, 0), Vector2(-1, 0), Vector2(0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("2:scale")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(5, 5.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(1, 1), Vector2(1, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("3:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(5),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(1.1, 0)]
+}
 
-[sub_resource type="Gradient" id="Gradient_crl6h"]
-colors = PackedColorArray(0.282353, 0.25098, 0.521569, 1, 0.281147, 0.2496, 0.52, 0)
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_lmakc"]
+_data = {
+&"RESET": SubResource("Animation_u6u5l"),
+&"def": SubResource("Animation_j8a3j")
+}
 
 [node name="Fragment" type="Node2D" unique_id=600087500]
 z_index = 1
 scale = Vector2(7, 7)
 metadata/_edit_lock_ = true
 
-[node name="AbilityPart" type="CPUParticles2D" parent="." unique_id=13215862]
-unique_name_in_owner = true
-scale = Vector2(0.416667, 0.416667)
-amount = 5
-texture = ExtResource("1_j8a3j")
-lifetime = 3.0
-speed_scale = 2.0
-fixed_fps = 30
-direction = Vector2(0, 0)
-spread = 180.0
-gravity = Vector2(0, -222)
-initial_velocity_min = 90.0
-initial_velocity_max = 160.0
-angular_velocity_min = -479.73
-angular_velocity_max = 120.0
-angle_curve = SubResource("Curve_uboij")
-scale_amount_min = 0.2
-scale_amount_max = 0.45
-color_ramp = SubResource("Gradient_crl6h")
-
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=641054633]
-color = Color(0.35042945, 0.28653464, 0.77213544, 1)
+color = Color(0.3169329, 0.25161743, 0.7578125, 1)
 polygon = PackedVector2Array(0, -12, -8, 0, 0, 12, 8, 0)
 
-[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1070644564]
+[node name="2" type="Polygon2D" parent="." unique_id=1070644564]
 color = Color(0.5820447, 0.53517157, 0.94921875, 1)
 polygon = PackedVector2Array(0, -5.14286, -6.28572, 0, 0, 5.14286, 6.28572, 0)
 
-[node name="Polygon2D3" type="Polygon2D" parent="." unique_id=1450130869]
-position = Vector2(0, 0.304762)
+[node name="3" type="Polygon2D" parent="." unique_id=1450130869]
+scale = Vector2(1.1, 1.1)
 color = Color(0.23258926, 0.1898346, 0.55859375, 1)
-polygon = PackedVector2Array(0, -3.16191, -2.85714, -0.304762, 0, 2.55238, 2.85714, -0.304762)
+polygon = PackedVector2Array(0, -2.2857141, -2.2857141, 0, 0, 2.2857141, 2.2857141, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=897445180]
+libraries/ = SubResource("AnimationLibrary_lmakc")

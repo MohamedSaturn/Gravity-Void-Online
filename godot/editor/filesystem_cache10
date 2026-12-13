@@ -1,21 +1,22 @@
-9cad1ddce9e5a63143ba340c9520626b
-::res://::1796723567
+031fd14c4f62f09d974deed29042f09b
+::res://::1797088853
 default_bus_layout.tres::AudioBusLayout::4314756147569458595::1771120326::0::1::::<><><>0<>0<><>::
 desktop.ini::TextFile::-1::1771120326::0::1::::<><><>0<>0<><>::
-export_presets.cfg::TextFile::-1::1793734274::0::1::::<><><>0<>0<><>::
+export_presets.cfg::TextFile::-1::1797028486::0::1::::<><><>0<>0<><>::
 LOGO.png::CompressedTexture2D::7264592325698431920::1781264878::1781500994::1::::<><><>0<>0<>69f020491aa761640c39e853488ff08a<>res://godot/imported/LOGO.png-d64952310586affc9777048ba72b1a55.ctex::
 README.md::TextFile::-1::1771120326::0::1::::<><><>0<>0<><>::
 StarBG.tres::ButtonGroup::915858720700645639::1771120326::0::1::::<><><>0<>0<><>::
 ::res://android/::1793821609
 dash2.png::CompressedTexture2D::5678556877273192662::1771120332::1781500994::1::::<><><>0<>0<>2450463b753f10dbcdd97df4e4c9e86c<>res://godot/imported/dash2.png-2797282a2987f017e206a8ecc70d3601.ctex::
 marker.png::CompressedTexture2D::2567728950095916516::1771120332::1781500994::1::::<><><>0<>0<>3676d407ee66e8b863d563922f0e4f41<>res://godot/imported/marker.png-9cd6ff0e04bfca2de089e363167777dd.ctex::
-::res://Assets/::1795034433
-fragment-skin.tscn::PackedScene::3263957245414579544::1795034433::0::1::::<><><>0<>0<><>::uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
-::res://Assets/Fonts/::1794139711
+::res://Assets/::1797103180
+fragment-skin.tscn::PackedScene::3263957245414579544::1796765120::0::1::::<><><>0<>0<><>::
+::res://Assets/Fonts/::1797068796
 1LilitaOne-Regular.ttf::FontFile::2036404756239691581::1771120334::1781500994::1::::<><><>0<>0<>9187c532c5f29c36eb7c0db76100a94a<>res://godot/imported/1LilitaOne-Regular.ttf-672689e721f00a3815be531668d2c3fa.fontdata::
 Almarai-Bold.ttf::FontFile::7015152694485985111::1724767680::1781500994::1::::<><><>0<>0<>c06243f944c27c3434074d617d4cc64e<>res://godot/imported/Almarai-Bold.ttf-db1936d622ebe260ce373044753807f1.fontdata::
 Changa-SemiBold.ttf::FontFile::3025541111259427635::1708143326::1781500994::1::::<><><>0<>0<>cefc2e5493d36e0dba1594f3a4e6b430<>res://godot/imported/Changa-SemiBold.ttf-711fb302e991b1fb75c22c968212715f.fontdata::
 Epokha Std Regular.otf::FontFile::3547771160409272054::1708735538::1781500994::1::::<><><>0<>0<>6af2a4c2fffbfde5205c81b3f21356d9<>res://godot/imported/Epokha Std Regular.otf-755740a869f1620b43066f561157da68.fontdata::
+Frosty Christmas Demo.otf::FontFile::5823421230321021486::1764389479::1797068796::1::::<><><>0<>0<>767c81270c4a5d9ac5b5d2999228b6de<>res://godot/imported/Frosty Christmas Demo.otf-dcafec5359289a49d86f129c596eafaa.fontdata::
 GROBOLD.ttf::FontFile::101044611685911522::1284780110::1781500994::1::::<><><>0<>0<>854fd0df7b90dc8d0c7385a58a3a097a<>res://godot/imported/GROBOLD.ttf-e986c429e219464bfc8fd4a887c6b39d.fontdata::
 Lalezar-Regular.ttf::FontFile::3438365561573298415::1709085200::1781500994::1::::<><><>0<>0<>4a2301a7655f04a9460fa8473395bd74<>res://godot/imported/Lalezar-Regular.ttf-227f4abb3200606a9c503edbf947dcf3.fontdata::
 LibreBaskerville-Italic-VariableFont_wght.ttf::FontFile::6284164561423232109::1763679076::1794139711::1::::<><><>0<>0<>5df6685ae883650643132d1e331f6ba0<>res://godot/imported/LibreBaskerville-Italic-VariableFont_wght.ttf-cda1a1831392d2f176735c5e64f71ea3.fontdata::
@@ -23,6 +24,11 @@ LibreBaskerville-VariableFont_wght.ttf::FontFile::76931516485991957::1763679076:
 OFL.txt::TextFile::-1::1794139638::0::1::::<><><>0<>0<><>::
 Omar-Bold-1.ttf::FontFile::2682365404649095855::1708017250::1781500994::1::::<><><>0<>0<>0ca53b81fc3b33f1df6528765f698adc<>res://godot/imported/Omar-Bold-1.ttf-f6d68cd080561e5f5a61fd6bb7a4b51d.fontdata::
 README.txt::TextFile::-1::1794139638::0::1::::<><><>0<>0<><>::
+::res://Assets/Fonts/dream/::1796750436
+Dream Orphans Bd It.otf::FontFile::1641587036407172133::1667997780::1796750436::1::::<><><>0<>0<>56b442dfdf65daf5df931f6b031074cd<>res://godot/imported/Dream Orphans Bd It.otf-85dc609b1f1123ddc1ae5108d4027975.fontdata::
+Dream Orphans Bd.otf::FontFile::791715323975571532::1667997780::1796750436::1::::<><><>0<>0<>67d03052ae62e09aa4d944ca9401b72b<>res://godot/imported/Dream Orphans Bd.otf-169ed6ddc5229ba6a30093a4f2578096.fontdata::
+Dream Orphans It.otf::FontFile::8689732950633936873::1667997780::1796750436::1::::<><><>0<>0<>f11da18711ccd03db44da02b50c24c13<>res://godot/imported/Dream Orphans It.otf-1f90760bfaf0fcdf13de05e5dcacf75c.fontdata::
+Dream Orphans.otf::FontFile::7300220509730577156::1667997782::1796750409::1::::<><><>0<>0<>1e2c4e2afd0618366e19de3d842abfc4<>res://godot/imported/Dream Orphans.otf-322f6b70bc40ed15842be1a7fb327b51.fontdata::
 ::res://Assets/Fonts/static/::1794139711
 LibreBaskerville-Bold.ttf::FontFile::8172215586453977666::1763679076::1794139711::1::::<><><>0<>0<>8f4f909641c952d35ec8d488849ea080<>res://godot/imported/LibreBaskerville-Bold.ttf-f267bfe94e9eeea91cd9b708c4a4ad33.fontdata::
 LibreBaskerville-BoldItalic.ttf::FontFile::4235720410926161389::1763679076::1794139711::1::::<><><>0<>0<>df5ed8f468fa215a4640a3715bd52220<>res://godot/imported/LibreBaskerville-BoldItalic.ttf-3a3d29be1d59425c156444e12df93b07.fontdata::
@@ -44,15 +50,17 @@ marker.png::CompressedTexture2D::8374705203415824791::1771120336::1781500994::1:
 ult1.png::CompressedTexture2D::6946273940620423509::1771120336::1781500994::1::::<><><>0<>0<>744f947553ee9b4947c54198b588ad55<>res://godot/imported/ult1.png-58a64af6a4784ba42ed300d5c7690b91.ctex::
 ult2.png::CompressedTexture2D::4968224337155279345::1771120336::1781500994::1::::<><><>0<>0<>d1be3b29a243386d778a02f19baec271<>res://godot/imported/ult2.png-76df20db9100da9e6847aaa00181c33c.ctex::
 ult3.png::CompressedTexture2D::7859770695092505265::1771120336::1781500994::1::::<><><>0<>0<>a0b5650bef6b0328b9490de9a0e752c1<>res://godot/imported/ult3.png-f5c03afb965ab5853949aa18bcfa4ae3.ctex::
-::res://Assets/Res/::1796720006
+::res://Assets/Icons/::1797103186
+user-icon.svg::CompressedTexture2D::5016732764000018119::1797103186::1797104413::1::::<><><>0<>0<>fe10cb3e44f313fb07e58ceb94c9830c<>res://godot/imported/user-icon.svg-cf64bca4b9c088417cdc2686691ef28c.ctex::
+::res://Assets/Res/::1797100813
 background.tres::StyleBoxFlat::2233448047834153754::1771120336::0::1::::<><><>0<>0<><>::
 BackgroundBarEnemy.tres::StyleBoxFlat::760829031962905147::1771120336::0::1::::<><><>0<>0<><>::
 BossParticle.tres::ParticleProcessMaterial::1234873828044524183::1771120336::0::1::::<><><>0<>0<><>::uid://1p0qplxdgimv::::res://Assets/Res/curve_boss.tres
 curve_boss.tres::GradientTexture1D::1857422904313748557::1771120336::0::1::::<><><>0<>0<><>::
 FillbarEnemy.tres::StyleBoxFlat::3936302856538873742::1771120336::0::1::::<><><>0<>0<><>::
-GameTheme.tres::Theme::5641989404686029134::1796719003::0::1::::<><><>0<>0<><>::uid://x1lh7knp6r37::::res://Assets/Fonts/static/LibreBaskerville-Medium.ttf
-mainmenu .gdshader::Shader::1004994695226903678::1781496006::0::1::::<><><>0<>0<><>::
-MainMenuScroll.tres::ShaderMaterial::4940538908049706998::1771120336::0::1::::<><><>0<>0<><>::uid://ok3d64mexrhu::::res://Assets/Res/mainmenu .gdshader
+GameTheme.tres::Theme::5641989404686029134::1797097236::0::1::::<><><>0<>0<><>::uid://qqpyol2qtxyd::::res://OUTDATED/rubic_font/Rubik-ExtraBold.ttf
+mainmenu .gdshader::Shader::1004994695226903678::1797100813::0::1::::<><><>0<>0<><>::
+MainMenuScroll.tres::ShaderMaterial::4940538908049706998::1797100818::0::1::::<><><>0<>0<><>::uid://ok3d64mexrhu::::res://Assets/Res/mainmenu .gdshader
 PowerControleBox.tres::StyleBoxFlat::6506228730713395920::1771120336::0::1::::<><><>0<>0<><>::
 PowerControleBoxDark.tres::StyleBoxFlat::861831106454917289::1771120336::0::1::::<><><>0<>0<><>::
 UI.tres::LabelSettings::2592864099019243712::1771120336::0::1::::<><><>0<>0<><>::
@@ -177,18 +185,26 @@ MyWorld.gd::GDScript::5964937941137892903::1781529284::0::1::::World<>Node2D<><>
 MyWorld.tscn::PackedScene::6104170335409719498::1793710711::0::1::::<><><>0<>0<><>::uid://cq8pwk2h5ldyt::::res://Components/Modes/MyWorld.gd<>uid://d02r231secnym::::res://Components/PLayer/Player.tscn<>uid://pb078acks2mm::::res://Components/UI/MyWorldUI/PauseDialog.tscn<>uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://cvgglf0ulkmiy::::res://Components/UI/MyWorldUI/Time.tscn<>uid://c0ieow2j685q1::::res://Components/Modes/RoundsManager.gd<>uid://if54kmj10seq::::res://Components/JoyStick/joystick.tscn<>uid://bvcmav0cbag5c::::res://Components/Modes/TweenManager.gd<>uid://625te4uueyes::::res://Assets/Res/background.tres<>uid://cwmdqr2mvkj6n::::res://Components/UI/MyWorldUI/DeathDialog.tscn<>uid://br38mdkrq7btq::::res://Components/Enemies/SpearEnemy/SpearEnemy.tscn<>uid://cayl03by5y4h0::::res://Components/Enemies/RangeEnemy/RangeEnemy.tscn<>uid://da4wa3de367t4::::res://Components/UI/MyWorldUI/NumPopup.tscn<>uid://dqrsh10wl6dv6::::res://Components/Explosions/ExplodePar.tscn<>uid://spy3w011amj1::::res://Components/Enemies/SniperEnemy/NewSniperEnemy.tscn<>uid://d0vnwxa0m2i01::::res://Components/PLayer/Items/sword.tscn<>uid://bmpq0j1up17d0::::res://Components/Enemies/FastRangeEnemy/NewFastRangeEnemy.tscn<>uid://7ca2qkndcnlv::::res://Components/Enemies/WizardEnemy/NewWizardEnemy.tscn<>uid://ciimcmc1xmhvs::::res://Assets/GIU/attack_mele.png<>uid://cm0atowmfxsgf::::res://Assets/Sprites/gadgetbase.png<>uid://doawbsdupp5r::::res://Assets/Sprites/gadgetdash.png<>uid://noqygyyxt1i2::::res://Components/Explosions/shoot_part.tscn<>uid://cdwujxdwwij7c::::res://Components/UI/MyWorldUI/PauseManager.gd<>uid://vew1x8eh2o7::::res://Components/JoyStick/dash_button.tscn<>uid://d0lf8ou5meaf5::::res://Components/JoyStick/dash_button.gd<>uid://knl2o3tpeyxy::::res://Assets/Sprites/cyrcle512.png<>uid://dbc63rkkq4ako::::res://Components/JoyStick/ultimate_joystick.tscn<>uid://dtyqlbnuta8pc::::res://Assets/Sprites/auto_aim.png<>uid://ckysrnxxwar1q::::res://Components/PLayer/Camera.gd
 RoundsManager.gd::GDScript::6544346547130324234::1781531304::0::1::::RoundsManager<>Node<><>0<>0<><>::
 TweenManager.gd::GDScript::3865244901215776806::1781504692::0::1::::TweenManager<>Node<><>0<>0<><>::
-::res://Components/Multiplayer/::1796720657
-FFABullet.gd::GDScript::5506113607086967899::1796721570::0::1::::FFABullet<>Area2D<><>0<>0<><>::
-FFABullet.tscn::PackedScene::-1::1796721570::0::1::::<><><>0<>0<><>::res://Components/Multiplayer/FFABullet.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
-FFACamera.gd::GDScript::3492366397727118271::1796715146::0::1::::FFACamera<>Camera2D<><>0<>0<><>::
-FFAConfig.gd::GDScript::1850088734304685880::1796720177::0::1::::FFAConfig<>RefCounted<><>0<>0<><>::
-FFALobby.gd::GDScript::2950279114603094817::1796715244::0::1::::FFA_LOBBY<>Control<><>0<>0<><>::
+::res://Components/Multiplayer/::1797098645
+FFABullet.gd::GDScript::5506113607086967899::1796912930::0::1::::FFABullet<>Area2D<><>0<>0<><>::
+FFABullet.tscn::PackedScene::-1::1796817650::0::1::::<><><>0<>0<><>::res://Components/Multiplayer/FFABullet.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
+FFACamera.gd::GDScript::3492366397727118271::1797027323::0::1::::FFACamera<>Camera2D<><>0<>0<><>::
+FFACharacters.gd::GDScript::3147629921831050176::1797004223::0::1::::FFACharacters<>RefCounted<><>0<>0<><>::
+FFAConfig.gd::GDScript::1850088734304685880::1797027323::0::1::::FFAConfig<>RefCounted<><>0<>0<><>::
+FFADiscovery.gd::GDScript::6292371196028880503::1797066456::0::1::::FFADiscovery<>Node<><>0<>0<><>::
+FFALobby.gd::GDScript::2950279114603094817::1797096824::0::1::::FFA_LOBBY<>Control<><>0<>0<><>::
 FFALobby.tscn::PackedScene::6611871852628241417::1796679309::0::1::::<><><>0<>0<><>::uid://bibewv4sfm0lx::::res://Components/Multiplayer/FFALobby.gd
-FFAPlayer.gd::GDScript::3724588775408675598::1796721546::0::1::::FFAPlayer<>CharacterBody2D<><>0<>0<><>::
-FFAPlayer.tscn::PackedScene::-1::1796721546::0::1::::<><><>0<>0<><>::res://Components/Multiplayer/FFAPlayer.gd
-FFAWorld.gd::GDScript::5663705085957872776::1796721546::0::1::::FFAWorld<>Node2D<><>0<>0<><>::
+FFAPauseMenu.gd::GDScript::369783663093946291::1797027323::0::1::::FFAPauseMenu<>Control<><>0<>0<><>::
+FFAPlayer.gd::GDScript::3724588775408675598::1797066456::0::1::::FFAPlayer<>CharacterBody2D<><>0<>0<><>::
+FFAPlayer.tscn::PackedScene::-1::1796897306::0::1::::<><><>0<>0<><>::res://Components/Multiplayer/FFAPlayer.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
+FFAResultsPanel.gd::GDScript::8843231086048599067::1796853169::0::1::::FFAResultsPanel<>Control<><>0<>0<><>::
+FFATouchButton.gd::GDScript::6956141695913287739::1797027167::0::1::::FFATouchButton<>Control<><>0<>0<><>::
+FFAUIStyle.gd::GDScript::5946782476771277563::1797089390::0::1::::FFAUIStyle<>RefCounted<><>0<>0<><>::
+FFAUltimateFragment.gd::GDScript::7206581918903497766::1797099461::0::1::::FFAUltimateFragment<>Area2D<><>0<>0<><>::
+FFAUltimateFragment.tscn::PackedScene::-1::1796768891::0::1::::<><><>0<>0<><>::res://Components/Multiplayer/FFAUltimateFragment.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
+FFAWorld.gd::GDScript::5663705085957872776::1797027323::0::1::::FFAWorld<>Node2D<><>0<>0<><>::
 FFAWorld.tscn::PackedScene::4820794646065460275::1796715234::0::1::::<><><>0<>0<><>::uid://cmxsno7nwqncq::::res://Components/Multiplayer/FFAWorld.gd
-Net.gd::GDScript::5725825532796124647::1796715244::0::1::::<>Node<><>0<>0<><>::
+Net.gd::GDScript::5725825532796124647::1797066456::0::1::::<>Node<><>0<>0<><>::
 ::res://Components/PLayer/::1796719122
 AbilityTouchButton.gd::GDScript::9204360085680854373::1781495702::0::1::::<>TouchScreenButton<><>0<>0<><>::
 Camera.gd::GDScript::5525398853638628296::1781535608::0::1::::<>Camera2D<><>0<>0<><>::
@@ -215,9 +231,9 @@ UltimateFragment.gd::GDScript::2175953563744567557::1781505794::0::1::::UltFragm
 UltimateFragment.tscn::PackedScene::3159645851126704148::1781501732::0::1::::<><><>0<>0<><>::uid://6abvwx2wlbi0::::res://Components/PLayer/Items/UltimateFragment.gd<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png
 ::res://Components/UI/::1793823049
 ::res://Components/UI/MainMenu/::1793823049
-::res://Components/UI/MainMenu/ControleDialog/::1795598210
-MainMenu.gd::GDScript::1976144946506437099::1795596357::0::1::::<>Control<><>0<>0<><>::
-MainMenu.tscn::PackedScene::2156883758241081909::1795598210::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://3fi23ikui3nb::::res://Components/UI/MainMenu/ControleDialog/MainMenu.gd<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://dooxgxony7r75::::res://Assets/Fonts/static/LibreBaskerville-Bold.ttf
+::res://Components/UI/MainMenu/ControleDialog/::1797102631
+MainMenu.gd::GDScript::2823952518360653783::1797102941::0::1::::<>Control<><>0<>0<><>::
+MainMenu.tscn::PackedScene::2156883758241081909::1797097236::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://bgh7c5yjo4wih::::res://Components/UI/MainMenu/ControleDialog/MainMenu.gd<>uid://bmrc5tg2dd2ca::::res://Assets/fragment-skin.tscn<>uid://ci4og3ddlk7uk::::res://Assets/Sprites/triangle.png<>uid://co755q03e2bco::::res://Assets/Fonts/Frosty Christmas Demo.otf
 ::res://Components/UI/MyWorldUI/::1793821611
 DeathDialog.gd::GDScript::1668490770280616507::1781271800::0::1::::DeathDialog<>ColorRect<><>0<>0<><>::
 DeathDialog.tscn::PackedScene::6341980119332773935::1781271800::0::1::::<><><>0<>0<><>::uid://cmna0g20fqtvi::::res://Assets/Res/GameTheme.tres<>uid://x1h2f5on4y4j::::res://Components/UI/MyWorldUI/DeathDialog.gd

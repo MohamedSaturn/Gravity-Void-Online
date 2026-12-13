@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://cmna0g20fqtvi"]
 
-[ext_resource type="FontFile" uid="uid://x1lh7knp6r37" path="res://Assets/Fonts/static/LibreBaskerville-Medium.ttf" id="1_71lgb"]
+[ext_resource type="FontFile" uid="uid://qqpyol2qtxyd" path="res://OUTDATED/rubic_font/Rubik-ExtraBold.ttf" id="1_71lgb"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_2jgmw"]
 

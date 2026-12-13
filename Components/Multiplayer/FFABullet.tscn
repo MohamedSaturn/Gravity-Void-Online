@@ -1,10 +1,7 @@
-[gd_scene format=3 uid="uid://gsba3jiawpkk"]
+[gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://ckpg5e8duu4v4" path="res://Components/Multiplayer/FFABullet.gd" id="1_bullet"]
+[ext_resource type="Script" path="res://Components/Multiplayer/FFABullet.gd" id="1_bullet"]
 [ext_resource type="Texture2D" uid="uid://ci4og3ddlk7uk" path="res://Assets/Sprites/triangle.png" id="2_tri"]
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_bullet"]
-radius = 12.0
 
 [sub_resource type="Curve" id="Curve_trail"]
 _limits = [-360.0, 360.0, 0.0, 1.0]
@@ -63,7 +60,19 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.7),
 "transitions": PackedFloat32Array(4.28708, 1),
 "update": 0,
-"values": [Vector2(0.8, 0.8), Vector2(0.6, 0.35)]
+"values": [Vector2(1.2, 1.2), Vector2(0.6, 0.35)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Visual/NormalSprite/TrailAbi:polygon")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.7),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [PackedVector2Array(0, -19.4293, 27.493, 3.1268e-07, 0, 19.4293, -33, 0), PackedVector2Array(0, -19.4293, 27.493, 3.1268e-07, 0, 19.4293, -90, 0)]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_bullet"]
@@ -71,15 +80,18 @@ _data = {
 &"bullet_move": SubResource("Animation_move")
 }
 
-[node name="FFABullet" type="Area2D" unique_id=26549504]
+[sub_resource type="CircleShape2D" id="CircleShape2D_bullet"]
+radius = 12.0
+
+[node name="FFABullet" type="Area2D"]
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_bullet")
 
-[node name="Shape" type="CollisionShape2D" parent="." unique_id=58800800]
+[node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_bullet")
 
-[node name="Particles" type="CPUParticles2D" parent="." unique_id=1126297586]
+[node name="Particles" type="CPUParticles2D" parent="."]
 rotation = 3.14159
 scale = Vector2(1.3, 1.3)
 amount = 1
@@ -98,21 +110,32 @@ scale_amount_min = 0.08
 scale_amount_max = 0.15
 color_ramp = SubResource("Gradient_trail")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1066537565]
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries/ = SubResource("AnimationLibrary_bullet")
 
-[node name="Visual" type="Node2D" parent="." unique_id=46996813]
+[node name="Visual" type="Node2D" parent="."]
 position = Vector2(1, 0)
-scale = Vector2(1.2, 1.2)
 
-[node name="NormalSprite" type="Node2D" parent="Visual" unique_id=300081801]
+[node name="NormalSprite" type="Node2D" parent="Visual"]
 scale = Vector2(1.25, 1.25)
 
-[node name="Core" type="Polygon2D" parent="Visual/NormalSprite" unique_id=256509625]
+[node name="TrailAbi" type="Polygon2D" parent="Visual/NormalSprite"]
+visible = false
+position = Vector2(-14.8148, -4.76837e-07)
+scale = Vector2(1.886, 1.525)
+color = Color(0.408587, 0.3384, 0.94, 0.188235)
+polygon = PackedVector2Array(6, -11.4023, 28.3163, 5.45594, 6, 22.3142, -17.5561, 5.45594)
+
+[node name="Core" type="Polygon2D" parent="Visual/NormalSprite"]
 position = Vector2(-14, 0)
 polygon = PackedVector2Array(6, -16, 36.375, 0, 6, 16)
 
-[node name="TrailDef" type="Polygon2D" parent="Visual/NormalSprite/Core" unique_id=1960450922]
+[node name="TrailDef" type="Polygon2D" parent="Visual/NormalSprite/Core"]
 z_index = -1
-position = Vector2(20, 0)
 polygon = PackedVector2Array(-4, -8, -18, 0, -4, 8)
+
+[node name="Heart" type="Polygon2D" parent="Visual/NormalSprite"]
+visible = false
+position = Vector2(-14, 0)
+color = Color(0.253215, 0.177104, 0.554036, 1)
+polygon = PackedVector2Array(17.352, -5, 25.1483, 0, 17.352, 5, 9.55626, 0)
