@@ -39,7 +39,7 @@ func _ready() -> void:
 	_load_config()
 	Net.players_changed.connect(_refresh_players)
 	Net.join_failed.connect(_on_join_failed)
-	Net.connected_to_host.connect(func(): _set_status("Connected, waiting for the host..."))
+	Net.connected_to_host.connect(_on_connected_to_host)
 	Net.discovery.servers_changed.connect(_on_servers_changed)
 	Net.discovery.code_lookup_completed.connect(_on_code_lookup_completed)
 	if Net.is_online():
@@ -290,9 +290,10 @@ func _port() -> int:
 func _on_host_pressed() -> void:
 	_apply_name()
 	_save_config()
-	var err := Net.host_game(0, true)
+	_set_status("Connecting to game relay...")
+	var err: Error = await Net.host_online_game()
 	if err != OK:
-		_set_status("Could not create a server (error %d). Are the game ports in use?" % err)
+		_set_status("Could not host online (error %d). Check the relay app ID in project.godot." % err)
 		return
 	_set_status("")
 	_show_lobby()
@@ -301,13 +302,24 @@ func _on_host_pressed() -> void:
 func _join_server(info: Dictionary) -> void:
 	_apply_name()
 	_save_config()
-	var err := Net.join_game(str(info["ip"]), int(info["port"]))
-	if err != OK:
-		_set_status("Could not start connection (error %d)" % err)
-		return
-	_joined_name = str(info["name"])
+	_joined_name = str(info.get("name", "Server"))
 	_pending_code = ""
-	_set_status("Connecting to %s..." % _joined_name)
+	_set_status("Connecting to %s through relay..." % _joined_name)
+	_connect_box.show()
+	_lobby_box.hide()
+	_status.show()
+	var room_id := str(info.get("relay_room_id", ""))
+	var err: Error
+	if room_id.is_empty() and info.has("ip"):
+		# Local LAN discovery continues to use direct ENet.
+		err = Net.join_game(str(info["ip"]), int(info.get("port", Net.DEFAULT_PORT)))
+	else:
+		err = await Net.join_relay_room(room_id)
+	if err != OK:
+		_set_status("Could not join the server (error %d). Check the relay app ID and room." % err)
+
+func _on_connected_to_host() -> void:
+	_set_status("")
 	_show_lobby()
 
 func _on_code_changed(text: String) -> void:
@@ -357,7 +369,9 @@ func _on_join_ip_pressed() -> void:
 		return
 	_joined_name = addr
 	_set_status("Connecting to %s..." % addr)
-	_show_lobby()
+	_connect_box.show()
+	_lobby_box.hide()
+	_status.show()
 
 func _on_servers_changed() -> void:
 	_rebuild_server_list()
@@ -486,6 +500,10 @@ func _show_lobby() -> void:
 	_wait_label.text = "Waiting for the host."
 	if is_host:
 		_lobby_title.text = "LOBBY - %s" % Net.server_code
+		_address_label.show()
+		_address_label.add_theme_font_size_override("font_size", 20)
+		_address_label.text = "Connected through relay"
+		_address_label.add_theme_color_override("font_color", Color(0.55, 0.9, 0.68))
 	else:
 		_lobby_title.text = "LOBBY"
 

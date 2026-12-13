@@ -1,61 +1,43 @@
-# Deploy the public directory on Render
+# Configure online multiplayer
 
-The directory is a small HTTPS web service. It helps game clients find a
-hosted server; it does **not** carry the game traffic. The host still accepts
-direct UDP connections from players.
+The Render directory stores room listings and maps private five digit codes to
+relay room IDs. NodeTunnel carries the actual match traffic, so players do not
+need router port forwarding. The directory and relay are separate services.
 
-## 1. Put the project on GitHub
+## 1. Register a NodeTunnel app ID
 
-Render deploys from a Git repository. Push this project to a GitHub repository
-that Render can access. Do not publish private keys or passwords in it; this
-directory service has no secrets to configure.
+Create an app ID at [NodeTunnel](https://www.nodetunnel.io/). The same app ID
+must be in every copy of the game. It identifies the game to the relay; it is
+not a player password.
 
-## 2. Create the web service
+## 2. Set the game configuration
 
-1. Sign in to the [Render Dashboard](https://dashboard.render.com/).
-2. Choose **New → Web Service**, then connect the repository containing this
-   game.
-3. Set **Root Directory** to `online_directory` so Render uses that folder's
-   Dockerfile.
-4. Choose a service name such as `gravity-void-directory` and a region.
-5. Choose **Free** to try it without a paid instance, if that option is shown.
-   Free web services sleep after 15 minutes without incoming traffic and take
-   about a minute to start again. The game keeps retrying the public server
-   list; a code lookup can wait for the service to wake. An always-on service
-   avoids that delay. If the site asks for payment details, get a parent's or
-   guardian's help before entering them.
-6. Create the service and wait for its deploy to finish.
-
-Render's Docker service setup is documented
-[here](https://render.com/docs/docker); its free service behavior is described
-[here](https://render.com/docs/free).
-
-## 3. Check that it is online
-
-Copy the service's HTTPS URL from Render, for example
-`https://gravity-void-directory.onrender.com`. Open `<that URL>/health`; it
-should return `{"ok":true}`.
-
-## 4. Point the game at it
-
-In the project's `project.godot`, set the existing directory setting:
+In `project.godot`, keep the directory URL and paste the app ID between the
+quotes on `nodetunnel_app_id`:
 
 ```ini
 [gravity_void]
-directory_url="https://gravity-void-directory.onrender.com"
+directory_url="https://gravity-void-service.onrender.com"
+nodetunnel_app_id="PASTE_YOUR_APP_ID_HERE"
 ```
 
-Use your actual Render URL. Save the file, reopen the game, and export a new
-build before sharing it. Every player's build must use the same directory URL.
+Use your actual Render URL. Save and export a new game build. All players need
+that build with the same two settings.
 
-## 5. Allow internet game connections
+## 3. Deploy the updated directory
 
-When hosting, the game tries to open its selected UDP game port through UPnP.
-If that fails, forward the selected UDP port (7777–7796) on the router to the
-host computer and allow the game through its firewall. Test with the host and
-player on different networks, such as one device using a phone hotspot.
+The directory code now returns relay room IDs instead of host IP addresses.
+Push the updated `online_directory/master_server.py` to the repository Render
+deploys, then wait for Render to finish deploying. Confirm `<your service
+URL>/health` returns `{"ok":true}`.
 
-Some routers disable UPnP, and some ISPs place users behind carrier-grade NAT.
-In those cases, direct player-hosted connections may not work; this setup
-needs a reachable dedicated game server or a game traffic relay. The Render
-directory alone cannot relay the match.
+## 4. Play
+
+The host creates a server. The game connects to NodeTunnel and publishes the
+room ID to the directory. Other players can then use the server list or the
+host's five digit lobby code. No player needs to configure their router.
+
+NodeTunnel's free relay is a beta service, so availability and latency depend
+on that relay. The game needs internet access to both the directory and
+NodeTunnel. If hosting reports a relay error, verify the app ID and that the
+new game build includes the NodeTunnel addon.

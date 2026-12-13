@@ -30,9 +30,6 @@ config/icon="uid://dbra1laq2qvi3"
 Global="*res://Components/UI/MyWorldUI/Global.gd"
 Net="*res://Components/Multiplayer/Net.gd"
 
-[gravity_void]
-directory_url=""
-
 [display]
 
 window/size/viewport_width=1600
@@ -47,7 +44,7 @@ movie_writer/movie_file="C:/Users/M7mdz/Desktop/app_test.avi"
 
 [editor_plugins]
 
-enabled=PackedStringArray()
+enabled=PackedStringArray("res://addons/nodetunnel/plugin.cfg")
 
 [file_customization]
 
@@ -72,6 +69,11 @@ player_hp_node=""
 player=""
 boss_armor=""
 enemy_bullet_slower=""
+
+[gravity_void]
+
+directory_url="https://gravity-void-service.onrender.com"
+nodetunnel_app_id=""
 
 [gui]
 

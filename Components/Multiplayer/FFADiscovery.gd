@@ -176,7 +176,7 @@ func _send_directory_heartbeat() -> void:
 		"code": _host_code,
 		"token": _host_token,
 		"name": str(info.get("name", "Server")),
-		"port": int(info.get("port", 0)),
+		"relay_room_id": str(info.get("relay_room_id", "")),
 		"players": int(info.get("players", 1)),
 		"max": int(info.get("max", 8)),
 		"in_match": bool(info.get("in_match", false)),
@@ -214,14 +214,12 @@ func _on_directory_list_completed(_result: int, response_code: int, _headers: Pa
 		if not (entry_value is Dictionary):
 			continue
 		var entry: Dictionary = entry_value
-		var ip := str(entry.get("ip", ""))
-		var port := int(entry.get("port", 0))
-		if ip.is_empty() or port < 1 or port > 65535:
+		var room_id := str(entry.get("relay_room_id", ""))
+		if room_id.is_empty():
 			continue
-		var key := "public:%s:%d" % [ip, port]
+		var key := "public:%s" % room_id
 		_directory_servers[key] = {
-			"ip": ip,
-			"port": port,
+			"relay_room_id": room_id,
 			"name": str(entry.get("name", "Server")).left(48),
 			"code": "",
 			"players": int(entry.get("players", 0)),
@@ -271,11 +269,13 @@ func _poll() -> void:
 		if info.get("g", "") != GAME_ID or int(info.get("v", 0)) != PROTOCOL:
 			continue
 		var port := int(info.get("port", 0))
-		if port <= 0 or port > 65535:
+		var room_id := str(info.get("relay_room_id", ""))
+		if (port <= 0 or port > 65535) and room_id.is_empty():
 			continue
 		var entry := {
 			"ip": ip,
 			"port": port,
+			"relay_room_id": room_id,
 			"name": str(info.get("name", "Server")).left(48),
 			"code": str(info.get("code", "")),
 			"players": int(info.get("players", 0)),
@@ -283,7 +283,7 @@ func _poll() -> void:
 			"in_match": bool(info.get("in_match", false)),
 			"seen": now,
 		}
-		var key := "%s:%d" % [ip, port]
+		var key := "lan:%s" % room_id if not room_id.is_empty() else "%s:%d" % [ip, port]
 		var old: Dictionary = _local_servers.get(key, {})
 		if old.is_empty() or old["name"] != entry["name"] or old["code"] != entry["code"] \
 				or old["players"] != entry["players"] or old["in_match"] != entry["in_match"]:

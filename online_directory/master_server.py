@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             prune(now)
             public = [
-                {key: entry[key] for key in ("name", "ip", "port", "players", "max", "in_match")}
+                {key: entry[key] for key in ("name", "relay_room_id", "players", "max", "in_match")}
                 for entry in SERVERS.values()
             ]
         self.send_json(200, {"servers": public})
@@ -78,9 +78,9 @@ class Handler(BaseHTTPRequestHandler):
             code = str(body.get("code", ""))
             token = str(body.get("token", ""))
             name = str(body.get("name", "Server"))[:48]
-            port = int(body.get("port", 0))
-            if not re.fullmatch(r"\d{5}", code) or not 1 <= port <= 65535:
-                self.send_json(400, {"error": "invalid server code or port"})
+            room_id = str(body.get("relay_room_id", ""))[:128]
+            if not re.fullmatch(r"\d{5}", code) or not room_id:
+                self.send_json(400, {"error": "invalid server code or relay room"})
                 return
             now = time.time()
             with LOCK:
@@ -95,8 +95,7 @@ class Handler(BaseHTTPRequestHandler):
                     "code": code,
                     "token": token,
                     "name": name,
-                    "ip": self.public_ip(),
-                    "port": port,
+                    "relay_room_id": room_id,
                     "players": max(1, min(int(body.get("players", 1)), 8)),
                     "max": max(2, min(int(body.get("max", 8)), 8)),
                     "in_match": bool(body.get("in_match", False)),
@@ -120,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
                 prune(now)
                 entry = SERVERS.get(code)
                 result = None if entry is None else {
-                    key: entry[key] for key in ("name", "ip", "port", "players", "max", "in_match")
+                    key: entry[key] for key in ("name", "relay_room_id", "players", "max", "in_match")
                 }
             if result is None:
                 self.send_json(404, {"error": "server not found"})

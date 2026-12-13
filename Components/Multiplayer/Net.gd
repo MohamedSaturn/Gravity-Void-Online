@@ -8,6 +8,7 @@ signal join_failed(reason: String)
 signal connected_to_host
 signal disconnected_from_host
 signal all_peers_loaded
+signal _relay_wait_completed(result: Dictionary)
 
 const DEFAULT_PORT := 7777
 const MAX_PLAYERS := FFAConfig.MAX_PLAYERS
@@ -31,8 +32,9 @@ var in_match := false
 var discovery: FFADiscovery
 var server_code := ""      # 5 digits, shown to the host and advertised on the network
 var host_port := 0
-var _upnp_gateway: UPNPDevice
-var _upnp_mapped_port := 0
+var upnp_port_mapped := false
+var relay_room_id := ""
+var _relay_peer: Object
 var _loaded: Array[int] = []
 var _server_world_ready := false
 
@@ -70,14 +72,109 @@ func host_game(port: int = 0, advertise: bool = false) -> Error:
 	multiplayer.multiplayer_peer = peer
 	players = {1: {"name": local_name, "color": 0, "character": local_character}}
 	server_code = str(randi_range(10000, 99999))
-	_try_open_public_port(host_port)
 	if advertise:
 		discovery.start_advertising(_server_info)
 	players_changed.emit()
 	return OK
 
+## Internet hosting through NodeTunnel. The HTTP directory only shares room IDs;
+## all game packets travel through the relay.
+func host_online_game() -> Error:
+	var app_id := str(ProjectSettings.get_setting("gravity_void/nodetunnel_app_id", "")).strip_edges()
+	if app_id.is_empty():
+		return ERR_UNCONFIGURED
+	leave()
+	var peer: Object = ClassDB.instantiate("NodeTunnelPeer")
+	if peer == null:
+		return ERR_UNAVAILABLE
+	_relay_peer = peer
+	peer.connect("error", _on_relay_error)
+	multiplayer.multiplayer_peer = peer
+	var auth_result: Dictionary = await _wait_for_relay(peer, "authenticated", func() -> void:
+		peer.call("connect_to_relay", "us-east.nodetunnel.io:8080", app_id)
+	)
+	if not bool(auth_result.get("ok", false)):
+		leave()
+		return ERR_CANT_CONNECT
+	var room_result: Dictionary = await _wait_for_relay(peer, "room_connected", func() -> void:
+		peer.call("host_room", true, "%s's game" % local_name)
+	)
+	if not bool(room_result.get("ok", false)):
+		leave()
+		return ERR_CANT_CREATE
+	relay_room_id = str(room_result.get("value", ""))
+	if relay_room_id.is_empty():
+		leave()
+		return ERR_CANT_CREATE
+	players = {1: {"name": local_name, "color": 0, "character": local_character}}
+	server_code = str(randi_range(10000, 99999))
+	discovery.start_advertising(_server_info)
+	players_changed.emit()
+	return OK
+
+func join_relay_room(room_id: String) -> Error:
+	var app_id := str(ProjectSettings.get_setting("gravity_void/nodetunnel_app_id", "")).strip_edges()
+	if app_id.is_empty():
+		return ERR_UNCONFIGURED
+	if room_id.is_empty():
+		return ERR_INVALID_PARAMETER
+	leave()
+	var peer: Object = ClassDB.instantiate("NodeTunnelPeer")
+	if peer == null:
+		return ERR_UNAVAILABLE
+	_relay_peer = peer
+	peer.connect("error", _on_relay_error)
+	multiplayer.multiplayer_peer = peer
+	var auth_result: Dictionary = await _wait_for_relay(peer, "authenticated", func() -> void:
+		peer.call("connect_to_relay", "us-east.nodetunnel.io:8080", app_id)
+	)
+	if not bool(auth_result.get("ok", false)):
+		leave()
+		return ERR_CANT_CONNECT
+	var room_result: Dictionary = await _wait_for_relay(peer, "room_connected", func() -> void:
+		peer.call("join_room", room_id)
+	)
+	if not bool(room_result.get("ok", false)):
+		leave()
+		return ERR_CANT_CONNECT
+	var joined_id := str(room_result.get("value", ""))
+	return OK if joined_id == room_id else ERR_CANT_CONNECT
+
+func _wait_for_relay(peer: Object, event_name: String, action: Callable) -> Dictionary:
+	var completed := false
+	var event_callback := func(value: Variant = null) -> void:
+		if completed:
+			return
+		completed = true
+		_relay_wait_completed.emit({"ok": true, "value": value})
+	var error_callback := func(message: String = "Relay error") -> void:
+		if completed:
+			return
+		completed = true
+		_relay_wait_completed.emit({"ok": false, "value": message})
+	peer.connect(event_name, event_callback, CONNECT_ONE_SHOT)
+	peer.connect("error", error_callback, CONNECT_ONE_SHOT)
+	var timer := get_tree().create_timer(25.0)
+	timer.timeout.connect(func() -> void:
+		if completed:
+			return
+		completed = true
+		_relay_wait_completed.emit({"ok": false, "value": "timeout"})
+	)
+	action.call()
+	var result: Dictionary = await _relay_wait_completed
+	if peer.is_connected(event_name, event_callback):
+		peer.disconnect(event_name, event_callback)
+	if peer.is_connected("error", error_callback):
+		peer.disconnect("error", error_callback)
+	return result
+
+func _on_relay_error(message: String) -> void:
+	join_failed.emit("Relay connection failed: %s" % message)
+
 func _server_info() -> Dictionary:
 	return {"name": "%s's game" % local_name, "code": server_code, "port": host_port,
+		"relay_room_id": relay_room_id,
 		"players": players.size(), "max": MAX_PLAYERS, "in_match": in_match}
 
 func join_game(address: String, port: int = DEFAULT_PORT) -> Error:
@@ -92,10 +189,9 @@ func join_game(address: String, port: int = DEFAULT_PORT) -> Error:
 func leave() -> void:
 	if discovery != null:
 		discovery.stop_advertising()
-	if _upnp_gateway != null and _upnp_mapped_port > 0:
-		_upnp_gateway.delete_port_mapping(_upnp_mapped_port, "UDP")
-	_upnp_gateway = null
-	_upnp_mapped_port = 0
+	upnp_port_mapped = false
+	relay_room_id = ""
+	_relay_peer = null
 	server_code = ""
 	host_port = 0
 	if multiplayer.multiplayer_peer != null:
@@ -106,16 +202,6 @@ func leave() -> void:
 	_loaded.clear()
 	_server_world_ready = false
 
-func _try_open_public_port(port: int) -> void:
-	var upnp := UPNP.new()
-	if upnp.discover(1500, 2, "InternetGatewayDevice") != OK:
-		return
-	var gateway := upnp.get_gateway()
-	if gateway == null or not gateway.is_valid_gateway():
-		return
-	if gateway.add_port_mapping(port, port, "Gravity Void Online", "UDP", 3600) == OK:
-		_upnp_gateway = gateway
-		_upnp_mapped_port = port
 
 func get_player_color(peer_id: int) -> Color:
 	var info: Dictionary = players.get(peer_id, {})
@@ -166,7 +252,7 @@ func _on_connected_to_server() -> void:
 
 func _on_connection_failed() -> void:
 	leave()
-	join_failed.emit("Could not reach the host")
+	join_failed.emit("Could not connect to the game relay. Check your internet connection and relay settings.")
 
 func _on_server_disconnected() -> void:
 	leave()
@@ -198,6 +284,10 @@ func _register(player_name: String, character: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if in_match:
 		_rejected.rpc_id(id, "Match already in progress")
+		multiplayer.multiplayer_peer.disconnect_peer(id)
+		return
+	if players.size() >= MAX_PLAYERS:
+		_rejected.rpc_id(id, "Server is full")
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 		return
 	var used: Array = []

@@ -3,8 +3,8 @@ res://Assets/Res/BackgroundBarEnemy.tres::2490ea6d812c5c74f84607e2995eb25b::1771
 res://Assets/Res/BossParticle.tres::5c4ef73f94e5dfb8d2ec96cad14b82a2::1771120336::res://godot/exported/133200997/export-9df9cb11bd4b587af6eed4d5f4b1c0af-BossParticle.res
 res://Assets/Res/curve_boss.tres::fcc7602ae4337b89cd65c35c8ae6c21b::1771120336::res://godot/exported/133200997/export-8191fd80dae2956535695e59dde25644-curve_boss.res
 res://Assets/Res/FillbarEnemy.tres::c5f290f08bb1b1ffae38fe5753f87a1b::1771120336::res://godot/exported/133200997/export-70c0d65793c9ccedc3c001b5d3469031-FillbarEnemy.res
-res://Assets/Res/GameTheme.tres::bad94d9ac6ccc1993bc5c8af88bc97c1::1797024534::res://godot/exported/133200997/export-f47844be22b97cf314ad683b758f83f2-GameTheme.res
-res://Assets/Res/MainMenuScroll.tres::3127f6e1d3c26780d3bfa7792daa1c30::1771120336::res://godot/exported/133200997/export-4c7a8ba73697943e4b0a112245b13f20-MainMenuScroll.res
+res://Assets/Res/GameTheme.tres::a37fbdc92df5bb85bb7a9891408399c3::1797097236::res://godot/exported/133200997/export-f47844be22b97cf314ad683b758f83f2-GameTheme.res
+res://Assets/Res/MainMenuScroll.tres::bac6bedafdf6c893761276fb735de6cc::1797100818::res://godot/exported/133200997/export-4c7a8ba73697943e4b0a112245b13f20-MainMenuScroll.res
 res://Assets/Res/PowerControleBox.tres::df888071cb70080d7923a9aa805485a7::1771120336::res://godot/exported/133200997/export-c3ba7cbea96c6a5136386ee160b4a766-PowerControleBox.res
 res://Assets/Res/PowerControleBoxDark.tres::ce902834d80e91ed7a547687336832e8::1771120336::res://godot/exported/133200997/export-5ba0a5eac69c2dc6f5fe6bc98362afdb-PowerControleBoxDark.res
 res://Assets/Res/UI.tres::5d9a902d935064ec1e2c3f447e5679bf::1771120336::res://godot/exported/133200997/export-40f938da22a98747291f5bd86661f485-UI.res
@@ -67,5 +67,5 @@ res://Components/Multiplayer/FFABullet.tscn::947998b5058c16659eabeb3a21f3f11e::1
 res://Components/Multiplayer/FFALobby.tscn::ae8d3baa9ae69e25ff8891494234c6cd::1796679309::res://godot/exported/133200997/export-034ea33273d39d0c3f26a4cfe20803d2-FFALobby.scn
 res://Components/Multiplayer/FFAPlayer.tscn::78da3fdb99259aa786dc9cb844994dad::1796897306::res://godot/exported/133200997/export-7d29bf5013eb4c287b991e97a4df3def-FFAPlayer.scn
 res://Components/Multiplayer/FFAWorld.tscn::f85981597bd7bdade487e7f07f7fe88d::1796715234::res://godot/exported/133200997/export-36dd2371f5b15018ed51521c8efa8af3-FFAWorld.scn
-res://Components/UI/MainMenu/ControleDialog/MainMenu.tscn::1ba8fcb4a19a4d7da1ec1456f7d2481d::1796769231::res://godot/exported/133200997/export-373e068d9af47e2dc211e89293d64e46-MainMenu.scn
+res://Components/UI/MainMenu/ControleDialog/MainMenu.tscn::bf8bff075bb1d22d924369311ce54131::1797097236::res://godot/exported/133200997/export-373e068d9af47e2dc211e89293d64e46-MainMenu.scn
 res://Components/Multiplayer/FFAUltimateFragment.tscn::e925c9223bf47335a34fbe413c3f2c50::1796768891::res://godot/exported/133200997/export-2db6d6de9ce81f1aba78a2be6ef9c6d9-FFAUltimateFragment.scn
